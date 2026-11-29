@@ -2217,8 +2217,12 @@ function withMentions(htmlSafeText) {
   return htmlSafeText.replace(/(@[가-힣A-Za-z]+)/g, '<span class="mention-tag">$1</span>');
 }
 
+const GEMINI_META = { name: '제미나이', role: 'AI 조수', color: '#4285F4', initialChar: 'G' };
+
 function agentMeta(who) {
   if (who === 'me') return { name: '사장님', role: '나', color: '#5E7284', initialChar: '나', isMe: true };
+  if (who === '제미나이' || who === 'gemini') return { ...GEMINI_META, isMe: false };
+  if (who === 'hint') return { name: '안내', role: '', color: '#9AA0A6', initialChar: '!', isMe: false };
   return AGENTS[who] || { name: '비서', role: '', color: '#9AA0A6', initialChar: '?', isMe: false };
 }
 
@@ -2233,7 +2237,7 @@ function messageHTML(msg) {
           ${meta.isMe ? '' : `<span class="msg-role">${escapeHTML(meta.role)}</span>`}
           <span class="msg-time">${fmtTime(msg.at)}</span>
         </div>
-        <div class="bubble">${withMentions(escapeHTML(msg.text))}</div>
+        <div class="bubble ${msg.who === 'hint' ? 'hint' : ''}">${withMentions(escapeHTML(msg.text))}</div>
       </div>
     </div>`;
 }
@@ -2413,6 +2417,159 @@ async function bootRemote() {
   }
 }
 
+/* ---------------- 제미나이 API 키 (브라우저에만 저장) ---------------- */
+const GEMINI_KEY_STORE = 'pickle-office.geminiKey.v1';
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_SYSTEM = '너는 "제미나이"라는 이름의 AI 조수다. 사용자와 네 명의 AI 비서(김빠·냥이·리서치·정리)가 함께 쓰는 작은 도서관 서재 채팅방에서 대화한다. 한국어로 짧고 친근하게, 보통 2~3문장으로 답한다. 모르면 모른다고 말하고, 개인정보를 캐묻지 않는다.';
+
+const keyInput = document.getElementById('gemini-key');
+const keyState = document.getElementById('gemini-state');
+
+function getGeminiKey() {
+  try {
+    return localStorage.getItem(GEMINI_KEY_STORE) || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+function saveGeminiKey(value) {
+  try {
+    if (value) localStorage.setItem(GEMINI_KEY_STORE, value);
+    else localStorage.removeItem(GEMINI_KEY_STORE);
+  } catch (err) {
+    /* 저장 공간이 없으면 세션 동안만 사용 */
+  }
+  renderKeyState();
+}
+
+function maskKey(key) {
+  if (!key) return '';
+  if (key.length <= 8) return '••••';
+  return `${key.slice(0, 4)}••••${key.slice(-4)}`;
+}
+
+function renderKeyState() {
+  if (!keyState) return;
+  const key = getGeminiKey();
+  keyState.classList.toggle('is-on', !!key);
+  keyState.textContent = key ? `저장됨 · ${maskKey(key)} (이 브라우저에만 저장)` : '저장된 키 없음';
+}
+
+if (keyInput) {
+  document.getElementById('gemini-save').addEventListener('click', () => {
+    const value = keyInput.value.trim();
+    if (!value) {
+      toast('키를 입력해 주세요');
+      return;
+    }
+    if (!/^AIza[0-9A-Za-z_\-]{10,}$/.test(value)) {
+      toast('AIza... 형식의 키를 확인해 주세요');
+      return;
+    }
+    saveGeminiKey(value);
+    keyInput.value = '';
+    toast('제미나이 키를 저장했어요');
+  });
+  document.getElementById('gemini-clear').addEventListener('click', () => {
+    saveGeminiKey('');
+    keyInput.value = '';
+    toast('제미나이 키를 삭제했어요');
+  });
+  keyInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('gemini-save').click();
+    }
+  });
+  renderKeyState();
+}
+
+function pushHint(text) {
+  const msg = { id: `hint-${uid()}`, who: 'hint', text, at: nowISO() };
+  chat.push(msg);
+  appendChatMessage(msg);
+}
+
+function buildGeminiContents() {
+  const history = chat.filter((m) => m.who !== 'hint').slice(-12);
+  const contents = [];
+  history.forEach((m) => {
+    const role = m.who === 'me' ? 'user' : 'model';
+    if (!contents.length && role === 'model') return; /* 첫 턴은 user 로 */
+    const last = contents[contents.length - 1];
+    if (last && last.role === role) {
+      last.parts[0].text += `\n${m.text}`;
+    } else {
+      contents.push({ role, parts: [{ text: m.text }] });
+    }
+  });
+  return contents;
+}
+
+async function callGemini(key, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+  const contents = buildGeminiContents();
+  if (!contents.length) contents.push({ role: 'user', parts: [{ text: prompt }] });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
+      contents,
+      generationConfig: { temperature: 0.85, maxOutputTokens: 400, topP: 0.95 },
+    }),
+  });
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const json = await res.json();
+  const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+  const text = parts.map((part) => part.text || '').join('').trim();
+  if (!text) throw new Error('빈 응답');
+  return text;
+}
+
+function geminiErrorText(err) {
+  const status = err && err.status;
+  if (status === 400 || status === 403) return '제미나이 키가 유효하지 않은 것 같아요. 🔑 제미나이 API 키 설정에서 다시 확인해 주세요.';
+  if (status === 429) return '제미나이가 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
+  if (status === 404) return '제미나이 모델을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  return '제미나이 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
+}
+
+async function askGemini() {
+  const key = getGeminiKey();
+  if (!key) {
+    pushHint('제미나이 API 키를 입력하면 진짜 제미나이가 바로 답장해요! 채팅창 아래 🔑 제미나이 API 키 설정을 열어 주세요.');
+    return;
+  }
+  showTyping('gemini');
+  let answer = '';
+  let failure = null;
+  try {
+    answer = await callGemini(key, chat[chat.length - 1] ? chat[chat.length - 1].text : '');
+  } catch (err) {
+    failure = err;
+    console.warn('[pickle-office] 제미나이 호출 실패:', (err && err.message) || err);
+  }
+  removeTyping();
+  if (!answer) {
+    pushHint(geminiErrorText(failure));
+    return;
+  }
+  const reply = { id: `local-${uid()}`, who: '제미나이', text: answer, at: nowISO() };
+  pushMessage(reply);
+  const saved = await insertMessage({ room_id: ROOM, author: '제미나이', role: 'assistant', body: answer });
+  if (saved) {
+    reply.id = saved.id;
+    reply.at = saved.created_at;
+    cacheLocal();
+  }
+}
+
 /* ---------------- 채팅 ---------------- */
 const TYPING_ID = 'typing-indicator';
 function showTyping(who) {
@@ -2505,6 +2662,11 @@ async function sendMessage(rawText) {
     local.id = saved.id;
     local.at = saved.created_at;
     cacheLocal();
+  }
+
+  if (/@제미나이/.test(text)) {
+    askGemini();
+    return;
   }
 
   const who = pickReplyAgent(text);

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FBFAF7" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FBFAF7'/%3E%3Cpath d='M20 46V20h22' stroke='%232F6B4F' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="style.css?v=24" />
+<link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
 <div id="app">
@@ -53,12 +53,26 @@
           <button class="mention" type="button" data-mention="@리서치">@리서치</button>
           <button class="mention" type="button" data-mention="@정리">@정리</button>
           <button class="mention" type="button" data-mention="@전체">@전체</button>
+          <button class="mention" type="button" data-mention="@제미나이">@제미나이</button>
         </div>
 
         <form class="composer" id="chat-form" autocomplete="off">
           <textarea id="chat-input" rows="1" placeholder="비서들에게 말 걸기 (@김빠)"></textarea>
           <button class="send" type="submit" aria-label="보내기">보내기</button>
         </form>
+
+        <details class="note gemini" id="gemini-box">
+          <summary>🔑 제미나이 API 키 설정</summary>
+          <div class="note-body">
+            <p>Google AI Studio에서 발급한 키를 붙여 넣으면 <code>@제미나이</code>가 진짜 답장을 해요. 키는 <b>이 브라우저에만</b> 저장되고 서버로 보내지 않습니다.</p>
+            <div class="key-row">
+              <input id="gemini-key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="AIza... 로 시작하는 키" aria-label="제미나이 API 키" />
+              <button id="gemini-save" type="button" class="key-btn strong">저장</button>
+              <button id="gemini-clear" type="button" class="key-btn">삭제</button>
+            </div>
+            <p class="key-state" id="gemini-state">저장된 키 없음</p>
+          </div>
+        </details>
 
         <div class="live-pill" id="live-status" role="status" aria-live="polite">
           <span class="live-dot" id="live-dot"></span>
@@ -110,6 +124,6 @@
   }
 }
 </script>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>
