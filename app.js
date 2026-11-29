@@ -2564,6 +2564,7 @@ async function callGemini(key, prompt) {
         });
       } catch (err) {
         /* CORS·네트워크 차단 */
+        console.warn('[pickle-office] GEM캣 요청 차단:', model, urls[u].split('?')[0]);
         const blocked = new Error('network');
         blocked.kind = 'cors';
         lastError = blocked;
@@ -2600,7 +2601,8 @@ function geminiErrorText(err) {
   if (status === 400 || status === 403) return 'GEM캣 키가 거부됐어요. aistudio.google.com/apikey 에서 발급한 키인지, 키에 사용 제한이 없는지 확인해 주세요.';
   if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
   if (status === 404) return 'GEM캣 모델 경로를 찾지 못했어요(gemini-2.5-flash → 2.0-flash 순으로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.';
-  return 'GEM캣 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
+  const detail = err && err.message ? ` · ${err.message}` : '';
+  return `GEM캣 연결에 실패했어요${detail}. AI Studio(aistudio.google.com/apikey)에서 발급한 AIza... 키인지, 키 사용 제한이 없는지 확인해 주세요.`;
 }
 
 async function askGemini() {
