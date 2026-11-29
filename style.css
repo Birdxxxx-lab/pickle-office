@@ -915,3 +915,17 @@ button { cursor: pointer; }
 @media (max-width: 900px) {
   .key-row input { font-size: 16px; }
 }
+
+/* ---------------- 모바일 컴팩트 조정 ---------------- */
+@media (max-width: 900px) {
+  #app { grid-template-rows: minmax(190px, 40dvh) minmax(0, 1fr); }
+  .mention-row { gap: 4px; padding: 6px 10px 0; }
+  .mention { padding: 3px 7px; font-size: 10px; }
+  .mention-label { font-size: 9.5px; }
+  .live-pill { margin: 0 12px 5px; padding: 5px 9px; font-size: 10.5px; }
+  .note { margin: 0 12px 8px; padding: 6px 9px; font-size: 10.5px; }
+  .note.gemini { margin-bottom: 5px; }
+  .note.api-note { display: none; }
+  .composer { padding: 6px 12px 8px; }
+  .chat-scroll { min-height: 96px; }
+}
