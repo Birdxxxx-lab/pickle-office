@@ -41,9 +41,9 @@ const C = {
   bgEdge: '#DEDBD3',
   slab: '#FFFFFF',
   slabDeep: '#E8E5DE',
-  floor: '#EAE7E1',
+  floor: '#E3E0D9',
   rim: '#FDFDFB',
-  wall: '#FBFBF9',
+  wall: '#FFFFFF',
   wallShade: '#F1F0EC',
   white: '#FDFDFB',
   whiteSoft: '#F6F5F2',
@@ -280,7 +280,7 @@ function softDiscTexture(inner = 'rgba(255,255,255,0.9)', outer = 'rgba(255,255,
 /* 테라조 바닥 — 밝은 회색 바탕에 흰·크림·회색 부스러기 */
 function terrazzoTexture() {
   const tex = makeCanvasTexture(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#EAE7E1';
+    ctx.fillStyle = '#E3E0D9';
     ctx.fillRect(0, 0, w, h);
     const flecks = [
       ['#FFFFFF', 3.4, 90],
@@ -345,26 +345,30 @@ function blindTexture() {
 /* 유리 파티션 너머의 밝은 옆 서가 (은은한 실루엣) */
 function nextRoomTexture() {
   return makeCanvasTexture(320, 200, (ctx, w, h) => {
-    ctx.fillStyle = '#FCFCFA';
+    ctx.fillStyle = '#F4F7F8';
     ctx.fillRect(0, 0, w, h);
     /* 서가 실루엣 */
     for (let r = 0; r < 4; r += 1) {
-      const y = 34 + r * 38;
-      ctx.fillStyle = 'rgba(214,210,202,0.85)';
-      ctx.fillRect(14, y, w - 28, 5);
-      let x = 20;
-      while (x < w - 30) {
-        const bw = 5 + Math.random() * 6;
-        const bh = 16 + Math.random() * 12;
-        ctx.fillStyle = `rgba(${170 + Math.random() * 60},${160 + Math.random() * 50},${150 + Math.random() * 40},0.5)`;
+      const y = 40 + r * 40;
+      ctx.fillStyle = 'rgba(196,199,199,0.95)';
+      ctx.fillRect(10, y, w - 20, 5);
+      let x = 16;
+      const palette = ['#D98F80', '#E8B47F', '#E6D48A', '#9CC59A', '#8FB8CE', '#A7AEDA', '#CBA5C4', '#D8CFBD'];
+      while (x < w - 24) {
+        const bw = 5 + Math.random() * 7;
+        const bh = 16 + Math.random() * 14;
+        ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+        ctx.globalAlpha = 0.95;
         ctx.fillRect(x, y - bh, bw, bh);
-        x += bw + 2;
+        x += bw + 1.5;
       }
+      ctx.globalAlpha = 1;
     }
-    /* 밝은 창빛 */
-    const g = ctx.createRadialGradient(w * 0.62, h * 0.42, 10, w * 0.62, h * 0.5, w * 0.6);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)');
-    g.addColorStop(1, 'rgba(255,255,255,0.25)');
+    /* 밝은 창빛 + 가장자리 음영 */
+    const g = ctx.createRadialGradient(w * 0.68, h * 0.3, 8, w * 0.62, h * 0.5, w * 0.7);
+    g.addColorStop(0, 'rgba(255,255,255,0.98)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1, 'rgba(210,218,220,0.35)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -555,7 +559,7 @@ function buildBackWall() {
   wall.castShadow = false;
 
   /* 걸레받이 · 상단 몰딩 */
-  put(world, Geo.rb(27.2, 0.14, 0.12, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), 0, 0.07, wallZ + 0.22);
+  put(world, Geo.rb(27.2, 0.14, 0.12, 0.03), matOf('#E6E4DE', { roughness: 0.9 }), 0, 0.07, wallZ + 0.22);
   put(world, Geo.rb(27.3, 0.1, 0.16, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), 0, 3.98, wallZ + 0.22);
 
   /* 가운데: 둥근 모서리 유리창 파티션 (너머로 밝은 옆 서가) */
@@ -566,7 +570,7 @@ function buildLeftWall() {
   const wallX = -12.98;
   const wall = put(world, Geo.rb(0.4, 4.1, 20.4, 0.08), wallMat(), wallX, 2.05, 0);
   wall.castShadow = false;
-  put(world, Geo.rb(0.12, 0.14, 20.4, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), wallX + 0.22, 0.07, 0);
+  put(world, Geo.rb(0.12, 0.14, 20.4, 0.03), matOf('#E6E4DE', { roughness: 0.9 }), wallX + 0.22, 0.07, 0);
   put(world, Geo.rb(0.16, 0.1, 20.4, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), wallX + 0.22, 3.98, 0);
 
   /* 독서실 뒤 창 (블라인드) */
@@ -642,9 +646,9 @@ function makeGlassPartition(parent, x, z, opts = {}) {
   const glass = new THREE.Mesh(
     Geo.plane(holeW - 0.04, holeH - 0.04),
     new THREE.MeshStandardMaterial({
-      color: new THREE.Color(C.glass),
+      color: new THREE.Color('#CFE6EC'),
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.3,
       roughness: 0.08,
       metalness: 0.0,
       side: THREE.DoubleSide,
@@ -669,14 +673,12 @@ function makeGlassPartition(parent, x, z, opts = {}) {
   glow.position.set(0, holeY, -0.42);
   g.add(glow);
 
-  /* 창틀 마감 */
-  const trims = [
-    [holeW + 0.22, holeY + holeH / 2 + 0.11, 0.2, 0.05, 0.1],
-    [holeW + 0.22, holeY - holeH / 2 - 0.11, 0.2, 0.05, 0.1],
-  ];
-  trims.forEach(([w, y, d, h, x0]) => {
-    put(g, Geo.rb(w, h, d, 0.02), matOf('#F4F3EF', { roughness: 0.9 }), x0, y, 0.09);
-  });
+  /* 창틀 마감 (살짝 회색을 넣어 창이 도드라지게) */
+  const trimMat = matOf('#EDEBE5', { roughness: 0.88 });
+  put(g, Geo.rb(holeW + 0.26, 0.1, 0.13, 0.03), trimMat, 0, holeY + holeH / 2 + 0.05, 0.1);
+  put(g, Geo.rb(holeW + 0.26, 0.1, 0.13, 0.03), trimMat, 0, holeY - holeH / 2 - 0.05, 0.1);
+  put(g, Geo.rb(0.1, holeH + 0.1, 0.13, 0.03), trimMat, -holeW / 2 - 0.05, holeY, 0.1);
+  put(g, Geo.rb(0.1, holeH + 0.1, 0.13, 0.03), trimMat, holeW / 2 + 0.05, holeY, 0.1);
 
   parent.add(g);
   return g;
@@ -1489,6 +1491,36 @@ function buildFillers() {
   g.add(cab);
 
   makeBigPlant(g, 4.9, 3.6, 1.2);
+  /* 흰 북 카트 + 낮은 콘솔 */
+  const cart = new THREE.Group();
+  cart.position.set(2.3, 0, -2.3);
+  cart.rotation.y = 0.5;
+  const cartM = matOf('#FFFFFF', { roughness: 0.82 });
+  put(cart, Geo.rb(1.3, 0.06, 0.64, 0.03), cartM, 0, 0.5, 0);
+  put(cart, Geo.rb(1.3, 0.06, 0.64, 0.03), cartM, 0, 0.88, 0);
+  [[-0.6, -0.26], [0.6, -0.26], [-0.6, 0.26], [0.6, 0.26]].forEach(([px, pz]) => {
+    put(cart, Geo.cyl(0.028, 0.028, 0.96, 8), cartM, px, 0.5, pz);
+  });
+  fillShelfRow(cart, -0.6, 0.6, 0.53, 0.5, 0.4);
+  fillShelfRow(cart, -0.6, 0.35, 0.91, 0.5, 0.4);
+  makeBookStack(cart, 0.4, 0.91, 0, { count: 2, size: 0.55 });
+  [[-0.55, -0.24], [0.55, -0.24], [-0.55, 0.24], [0.55, 0.24]].forEach(([px, pz]) => {
+    const wheel = put(cart, Geo.cyl(0.07, 0.07, 0.05, 12), matOf('#D5D9DB', { roughness: 0.6 }), px, 0.07, pz, 0, 0, Math.PI / 2);
+    wheel.castShadow = false;
+  });
+  g.add(cart);
+
+  const console2 = new THREE.Group();
+  console2.position.set(-5.9, 0, 2.4);
+  console2.rotation.y = 0.18;
+  put(console2, Geo.rb(2.0, 0.8, 0.6, 0.06), cartM, 0, 0.4, 0);
+  put(console2, Geo.rb(2.06, 0.07, 0.66, 0.03), matOf(C.oak, { roughness: 0.8 }), 0, 0.82, 0);
+  put(console2, Geo.rb(0.86, 0.54, 0.03, 0.02), matOf('#F5F4F0', { roughness: 0.9 }), -0.45, 0.4, 0.31);
+  put(console2, Geo.rb(0.86, 0.54, 0.03, 0.02), matOf('#F5F4F0', { roughness: 0.9 }), 0.45, 0.4, 0.31);
+  makeBookStack(console2, -0.5, 0.86, 0, { count: 3, size: 0.7 });
+  makePlant(console2, 0.55, 0, 0.42);
+  g.add(console2);
+
   makeBigPlant(g, -4.8, 3.4, 1.15);
   makePlant(g, -12.1, 10.2, 0.8);
   makePlant(g, 12.3, 10.5, 0.9);
