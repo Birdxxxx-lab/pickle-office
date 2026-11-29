@@ -2481,8 +2481,9 @@ if (keyInput) {
       toast('키를 입력해 주세요');
       return;
     }
-    if (!/^AIza[0-9A-Za-z_\-]{10,}$/.test(value)) {
-      toast('AIza... 형식의 키를 확인해 주세요');
+    /* AIza... (AI Studio) 뿐 아니라 AQ.... (Vertex AI Express) 키도 허용합니다 */
+    if (value.length < 16 || /\s/.test(value)) {
+      toast('키를 다시 확인해 주세요 (공백 없는 16자 이상)');
       return;
     }
     saveGeminiKey(value);
@@ -2552,7 +2553,7 @@ async function callGemini(key, prompt) {
 
 function geminiErrorText(err) {
   const status = err && err.status;
-  if (status === 400 || status === 403) return '제미나이 키가 유효하지 않은 것 같아요. 🔑 제미나이 API 키 설정에서 다시 확인해 주세요.';
+  if (status === 400 || status === 403) return '제미나이 키가 이 API에서 거부됐어요. aistudio.google.com/apikey 에서 발급한 AIza... 키인지 확인해 주세요. (AQ. 키는 Vertex AI용이라 여기서는 동작하지 않습니다)';
   if (status === 429) return '제미나이가 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
   if (status === 404) return '제미나이 모델을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.';
   return '제미나이 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
