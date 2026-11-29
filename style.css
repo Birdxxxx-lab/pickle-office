@@ -769,8 +769,15 @@ button { cursor: pointer; }
 @media (max-width: 900px) {
   #app {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(200px, 38dvh) minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 42dvh) minmax(0, 1fr);
   }
+  .composer textarea,
+  .task-form input,
+  .task-form select {
+    font-size: 16px;
+  }
+  .status-chip { padding: 6px 7px; }
+  .status-face { width: 22px; height: 22px; font-size: 10px; }
   #panel {
     border-left: none;
     border-top: 1px solid var(--line);
@@ -779,7 +786,7 @@ button { cursor: pointer; }
     z-index: 5;
     box-shadow: 0 -16px 30px -26px rgba(120, 88, 70, 0.9);
   }
-  .panel-head { padding: 12px 14px 6px; }
+  .panel-head { padding: 10px 14px 4px; }
   .brand-text h1 { font-size: 15px; }
   .stage-hint { display: none; }
   .tabs { padding: 2px 12px 0; }
@@ -801,4 +808,9 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+}
+
+.state-picker-head .now {
+  color: rgba(140, 111, 96, 0.95);
+  font-weight: 600;
 }

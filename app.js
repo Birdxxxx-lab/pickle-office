@@ -1668,7 +1668,7 @@ function renderStatus() {
         <span class="status-face" style="background:${meta.color}">${escapeHTML(meta.initialChar)}</span>
         <span class="status-text">
           <span class="status-name">${escapeHTML(meta.name)}</span>
-          <span class="status-state">${escapeHTML(st.label)} · ${escapeHTML(st.zone.replace(' 구역', ''))}</span>
+          <span class="status-state" title="${escapeHTML(st.zone)}">${escapeHTML(st.label)}</span>
         </span>
       </button>`;
   }).join('');
@@ -1681,7 +1681,7 @@ function renderStatus() {
     const meta = AGENTS[openKey];
     const current = assistants[openKey].state;
     picker.innerHTML = `
-      <div class="state-picker-head">${escapeHTML(meta.name)} : 어디로 보낼까요?</div>
+      <div class="state-picker-head">${escapeHTML(meta.name)} : 어디로 보낼까요? <span class="now">지금 ${escapeHTML(STATES[current].zone)}</span></div>
       <div class="state-grid" style="color:${meta.color}">
         ${Object.entries(STATES).map(([key, st]) => `
           <button class="state-btn ${current === key ? 'is-current' : ''}" data-state="${key}" type="button">
