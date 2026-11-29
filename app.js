@@ -36,16 +36,16 @@ window.addEventListener('unhandledrejection', (e) => reportError((e.reason && e.
    1. 팔레트 · 지오메트리 헬퍼
 ---------------------------------------------------------- */
 const C = {
-  bg: '#F7E3D2',
-  slab: '#E9CFB4',
-  floor: '#F8E7D6',
-  rim: '#E2C6AA',
+  bg: '#F4DDC8',
+  slab: '#DCBB9A',
+  floor: '#F1DBC2',
+  rim: '#D2AF8A',
   cream: '#FFF4E7',
   white: '#FFFDF9',
   wood: '#F3C9AE',
   woodDeep: '#E3AE8B',
-  desk: '#F2BD97',
-  leg: '#F8E4CE',
+  desk: '#EAA87D',
+  leg: '#F4D7BA',
   ink: '#5C4A44',
   mint: '#A9DCCB',
   mintSoft: '#DCF2EA',
@@ -233,13 +233,13 @@ scene.fog = new THREE.Fog(C.bg, 58, 100);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xDCC6AE, 1.0);
+const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xD6BE9F, 0.85);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFF0DF, 0.18);
+const ambient = new THREE.AmbientLight(0xFFF0DF, 0.12);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.05);
+const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.25);
 keyLight.position.set(13, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -413,7 +413,7 @@ function buildDesk(parent, x, z) {
   [[-1.06, -0.5], [1.06, -0.5], [-1.06, 0.5], [1.06, 0.5]].forEach(([lx, lz]) => {
     put(desk, Geo.cyl(0.065, 0.075, 1.4, 14), legMat, lx, 0.7, lz);
   });
-  put(desk, Geo.rb(2.0, 0.34, 0.9, 0.08), stdMat('#F7DCC4', { roughness: 0.9 }), 0, 1.16, -0.1);
+  put(desk, Geo.rb(2.0, 0.34, 0.9, 0.08), stdMat('#F2D2B6', { roughness: 0.9 }), 0, 1.16, -0.1);
 
   /* 모니터 */
   put(desk, Geo.cyl(0.055, 0.085, 0.26, 14), stdMat('#EBD3C0'), 0, 1.6, -0.3);
@@ -454,7 +454,7 @@ function buildWorkZone() {
   /* 구역 러그 */
   const rug = new THREE.Mesh(
     Geo.rb(9.4, 0.045, 3.9, 0.9),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#F3DCC3'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#EBCFB0'), roughness: 0.98 })
   );
   rug.position.set(-7.0, 0.028, -4.6);
   rug.receiveShadow = true;
@@ -492,7 +492,7 @@ function buildSearchZone() {
 
   const rug = new THREE.Mesh(
     Geo.rb(8.6, 0.045, 4.6, 0.9),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#D3EDE4'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#BFE5D8'), roughness: 0.98 })
   );
   rug.position.set(6.4, 0.028, -4.5);
   rug.receiveShadow = true;
@@ -502,8 +502,8 @@ function buildSearchZone() {
   const shelf = new THREE.Group();
   shelf.position.set(6.4, 0, -6.9);
   const frameMat = stdMat('#DFC3A4', { roughness: 0.9 });
-  put(shelf, Geo.rb(4.6, 3.05, 0.55, 0.1), stdMat('#E8CDB2'), 0, 1.52, 0);
-  put(shelf, Geo.rb(4.3, 2.85, 0.2, 0.06), stdMat('#D8B895'), 0, 1.52, 0.19);
+  put(shelf, Geo.rb(4.6, 3.05, 0.55, 0.1), stdMat('#E0C3A2'), 0, 1.52, 0);
+  put(shelf, Geo.rb(4.3, 2.85, 0.2, 0.06), stdMat('#CFAA82'), 0, 1.52, 0.19);
   [0.1, 1.02, 1.94, 2.86].forEach((y) => {
     put(shelf, Geo.rb(4.6, 0.11, 0.6, 0.04), frameMat, 0, y, 0.02);
   });
@@ -523,8 +523,8 @@ function buildSearchZone() {
   /* 자료대(카운터) */
   const counter = new THREE.Group();
   counter.position.set(3.2, 0, -4.3);
-  put(counter, Geo.rb(2.7, 0.14, 1.2, 0.06), stdMat('#F2BE99', { roughness: 0.85 }), 0, 1.3, 0);
-  put(counter, Geo.rb(2.5, 0.92, 1.0, 0.1), stdMat('#F5D9C0'), 0, 0.62, 0);
+  put(counter, Geo.rb(2.7, 0.14, 1.2, 0.06), stdMat('#EAA87D', { roughness: 0.85 }), 0, 1.3, 0);
+  put(counter, Geo.rb(2.5, 0.92, 1.0, 0.1), stdMat('#EEC7A4'), 0, 0.62, 0);
   put(counter, Geo.rb(2.56, 0.05, 1.06, 0.02), stdMat('#E9C3A8'), 0, 1.11, 0);
   /* 서류 더미 */
   [0, 1, 2].forEach((i) => {
@@ -581,7 +581,7 @@ function buildMeetingZone() {
 
   const rug = new THREE.Mesh(
     Geo.circle(3.9, 56),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#EBDCF3'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#DEC7EB'), roughness: 0.98 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(MEETING_CENTER[0], 0.026, MEETING_CENTER[1]);
@@ -590,10 +590,10 @@ function buildMeetingZone() {
 
   const table = new THREE.Group();
   table.position.set(MEETING_CENTER[0], 0, MEETING_CENTER[1]);
-  put(table, Geo.cyl(2.1, 2.1, 0.17, 48), stdMat('#F4C89C', { roughness: 0.78 }), 0, 1.3, 0);
-  put(table, Geo.cyl(2.14, 2.1, 0.06, 48), stdMat('#EFC79C'), 0, 1.2, 0);
-  put(table, Geo.cyl(0.34, 0.42, 1.12, 24), stdMat('#EFC79C'), 0, 0.66, 0);
-  put(table, Geo.cyl(0.9, 0.95, 0.12, 32), stdMat('#EFC79C'), 0, 0.08, 0);
+  put(table, Geo.cyl(2.1, 2.1, 0.17, 48), stdMat('#ECB583', { roughness: 0.78 }), 0, 1.3, 0);
+  put(table, Geo.cyl(2.14, 2.1, 0.06, 48), stdMat('#E5AC78'), 0, 1.2, 0);
+  put(table, Geo.cyl(0.34, 0.42, 1.12, 24), stdMat('#E5AC78'), 0, 0.66, 0);
+  put(table, Geo.cyl(0.9, 0.95, 0.12, 32), stdMat('#E5AC78'), 0, 0.08, 0);
 
   /* 테이블 위 소품 */
   put(table, Geo.rb(0.9, 0.06, 0.66, 0.02), stdMat('#E7EEF7'), -0.75, 1.42, 0.2, 0, 0.3);
@@ -638,7 +638,7 @@ function buildLounge() {
 
   const rug = new THREE.Mesh(
     Geo.rb(5.8, 0.05, 4.0, 0.7),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#DCEEE0'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#C8E4CE'), roughness: 0.98 })
   );
   rug.position.set(-7.6, 0.028, 7.6);
   rug.receiveShadow = true;
@@ -680,8 +680,8 @@ function buildLounge() {
   /* 작은 선반 + 화분 */
   const shelf = new THREE.Group();
   shelf.position.set(-11.9, 0, 8.4);
-  put(shelf, Geo.rb(1.2, 1.5, 0.5, 0.08), stdMat('#E8CDB2'), 0, 0.78, 0);
-  put(shelf, Geo.rb(1.1, 0.08, 0.46, 0.03), stdMat('#D8B895'), 0, 1.5, 0);
+  put(shelf, Geo.rb(1.2, 1.5, 0.5, 0.08), stdMat('#E0C3A2'), 0, 0.78, 0);
+  put(shelf, Geo.rb(1.1, 0.08, 0.46, 0.03), stdMat('#CFAA82'), 0, 1.5, 0);
   makeBook(shelf, -0.2, 1.0, 0.05, 0.5, 0.06, 0.34, '#F2A9A0');
   makeBook(shelf, -0.2, 1.08, 0.02, 0.46, 0.06, 0.32, '#9BC8E8', 0.1);
   zone.add(shelf);
@@ -710,7 +710,7 @@ function buildThinkZone() {
 
   const rug = new THREE.Mesh(
     Geo.circle(3.1, 48),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#D8E9F7'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#C3DEF2'), roughness: 0.98 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(7.6, 0.026, 7.4);
@@ -1245,6 +1245,7 @@ function frameCamera(immediate = true, useBase = true) {
     camera.position.copy(VIEW_TARGET).addScaledVector(dir, dist);
     camera.lookAt(VIEW_TARGET);
     camera.updateMatrixWorld(true);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     let maxX = 0;
     let maxY = 0;
     for (const p of ROOM_CORNERS) {
