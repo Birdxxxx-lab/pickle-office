@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>피클 오피스 · 모바일 미리보기</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(120% 100% at 50% 0%, #f3e3d5, #e6d2c1);
+    font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color: #6b564b;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    border-radius: 44px;
+    padding: 10px;
+    background: #2b2320;
+    box-shadow: 0 30px 70px -30px rgba(60, 40, 30, 0.65), inset 0 0 0 2px #4a3c35;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 36px;
+    background: #fbefe6;
+    display: block;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+  <div class="phone"><iframe class="screen" src="./index.html" title="피클 오피스 모바일 화면"></iframe></div>
+</body>
+</html>
