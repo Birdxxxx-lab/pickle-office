@@ -272,11 +272,11 @@ function makeGlow(parent, x, y, z, s = 1.2, opacity = 0.42) {
 /* 오크 마루 — 널판 이음새와 나뭇결 */
 function woodFloorTexture() {
   const tex = makeCanvasTexture(640, 640, (ctx, w, h) => {
-    ctx.fillStyle = '#A8794E';
+    ctx.fillStyle = '#B4855A';
     ctx.fillRect(0, 0, w, h);
     const rows = 7;
     const plankH = h / rows;
-    const tones = ['#B08256', '#A4754A', '#B98B5F', '#9C6E43', '#AC7E52', '#B4865A'];
+    const tones = ['#BC8E62', '#B08256', '#C4956A', '#A87A4F', '#B6885C', '#BF9168'];
     for (let row = 0; row < rows; row += 1) {
       const y = row * plankH;
       let x = -((row % 3) * 120);
@@ -887,9 +887,10 @@ function makeArchWindow(parent, x, z, opts = {}) {
     });
   }
   if (curtains) {
-    const curtain = matOf('#C08E5E', { roughness: 0.95 });
-    put(g, Geo.rb(0.5, height + 0.1, 0.34, 0.16), curtain, -r - 0.34, sill + height / 2 - 0.05, 0.18);
-    put(g, Geo.rb(0.5, height + 0.1, 0.34, 0.16), curtain, r + 0.34, sill + height / 2 - 0.05, 0.18);
+    const curtain = matOf('#E2CDA6', { roughness: 0.97 });
+    put(g, Geo.rb(0.34, height + 0.08, 0.22, 0.14), curtain, -r - 0.22, sill + height / 2 - 0.02, 0.13);
+    put(g, Geo.rb(0.34, height + 0.08, 0.22, 0.14), curtain, r + 0.22, sill + height / 2 - 0.02, 0.13);
+    put(g, Geo.cyl(0.035, 0.035, width + 1.0, 10), matOf(C.brass, { roughness: 0.45, metalness: 0.4 }), 0, sill + height + 0.06, 0.13, 0, 0, Math.PI / 2);
   }
   parent.add(g);
   return g;
@@ -1336,6 +1337,8 @@ function buildLounge() {
   makeBookStack(sofa, -1.0, 1.16, -0.56, { count: 2, size: 0.5, ry: 0.2 });
   zone.add(sofa);
 
+  makeOpenBook(zone, -7.0, 0.06, 8.6, -0.5, 0.8, '#3E5A46');
+
   /* 소파 팔걸이 위 책 */
   makeBookStack(zone, -10.15, 1.36, 9.0, { count: 2, size: 0.62 });
   makeBookStack(zone, -6.85, 1.36, 9.05, { count: 2, size: 0.58, ry: 0.3 });
@@ -1379,7 +1382,7 @@ function buildThinkZone() {
   makeRoundRug(zone, 7.6, 7.4, 3.15, '#E8D6B4', '#8E5F49', '#7C3F3A');
 
   /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
-  const win = makeArchWindow(zone, 11.2, 9.72, { width: 2.7, sill: 0.5, height: 2.25, rotY: Math.PI, curtains: true, view: false });
+  const win = makeArchWindow(zone, 11.2, 9.72, { width: 2.7, sill: 0.92, height: 2.2, rotY: Math.PI, curtains: true, view: false });
   win.castShadow = false;
   const floorCushion = put(zone, Geo.ball(0.62, 22), matOf(C.mustard, { roughness: 0.95 }), 12.0, 0.24, 8.85);
   floorCushion.scale.set(1, 0.4, 1);
@@ -1402,6 +1405,7 @@ function buildThinkZone() {
   zone.add(side);
 
   /* 화분 · 책더미 */
+  makeOpenBook(zone, 6.9, 0.06, 7.95, 0.7, 0.85, '#8C3B36');
   makePlant(zone, 12.25, 7.35, 1.3, '#B4653F');
   makePlant(zone, 3.95, 9.3, 0.7, '#8A6A4A');
   makeBookStack(zone, 5.35, 0, 6.35, { count: 6, size: 1.1 });
@@ -1600,12 +1604,12 @@ function createNyang() {
   });
 
   /* 도서관 마스코트 포인트 — 둥근 안경 + 빨간 머리띠 */
-  const glassesMat = stdMat('#6A452A', { roughness: 0.35, metalness: 0.3 });
+  const glassesMat = stdMat('#4E3220', { roughness: 0.3, metalness: 0.35 });
   [-0.2, 0.2].forEach((x) => {
-    const rim = put(head, Geo.torus(0.115, 0.019, Math.PI * 2, 20), glassesMat, x, 0.24, 0.505);
+    const rim = put(head, Geo.torus(0.128, 0.024, Math.PI * 2, 22), glassesMat, x, 0.24, 0.515);
     rim.castShadow = false;
   });
-  put(head, Geo.cyl(0.014, 0.014, 0.19, 6), glassesMat, 0, 0.24, 0.51, 0, 0, Math.PI / 2);
+  put(head, Geo.cyl(0.017, 0.017, 0.2, 6), glassesMat, 0, 0.245, 0.52, 0, 0, Math.PI / 2);
   [-1, 1].forEach((dir) => {
     const arm = put(head, Geo.cyl(0.012, 0.012, 0.24, 6), glassesMat, dir * 0.36, 0.26, 0.38);
     arm.rotation.set(0.55, dir * 0.5, 0);
