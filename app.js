@@ -1193,6 +1193,10 @@ function buildWorkZone() {
   });
   zone.add(table);
 
+  /* 열람석 펜던트 조명 두 개 */
+  makePendantLamp(zone, -9.4, -5.7, { y: 2.95, top: 4.9, light: 5, dist: 9, shade: '#E7D2AB' });
+  makePendantLamp(zone, -4.4, -5.7, { y: 2.95, top: 4.9, light: 5, dist: 9, shade: '#E7D2AB' });
+
   /* 벽면 책장 + 사다리 */
   buildBookcase(zone, { x: -7.95, z: -9.28, width: 8.9, height: 3.72, rows: 4, bayTarget: 2.95 });
   makeLadder(zone, -4.35, -8.55, { height: 3.3, rotY: 0.02, lean: -0.19 });
