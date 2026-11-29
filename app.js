@@ -2217,7 +2217,7 @@ function withMentions(htmlSafeText) {
   return htmlSafeText.replace(/(@[가-힣A-Za-z]+)/g, '<span class="mention-tag">$1</span>');
 }
 
-const GEMINI_META = { name: '제미나이', role: 'Gemini', color: '#4285F4', initialChar: 'G' };
+const GEMINI_META = { name: 'GEM캣', role: 'Gemini', color: '#4285F4', initialChar: 'G' };
 const GPT_META = { name: 'GPT고양님', role: 'ChatGPT', color: '#10A37F', initialChar: '🐱' };
 
 /* 다른 AI가 REST/플러그인으로 남긴 글의 이름표 */
@@ -2228,6 +2228,8 @@ const OTHER_AI = {
   openai: GPT_META,
   'gpt고양님': GPT_META,
   '고양님': GPT_META,
+  gem캣: GEMINI_META,
+  'gem캣': GEMINI_META,
   제미나이: GEMINI_META,
   gemini: GEMINI_META,
 };
@@ -2438,7 +2440,7 @@ async function bootRemote() {
 /* ---------------- 제미나이 API 키 (브라우저에만 저장) ---------------- */
 const GEMINI_KEY_STORE = 'pickle-office.geminiKey.v1';
 const GEMINI_MODEL = 'gemini-2.5-flash';
-const GEMINI_SYSTEM = '너는 "제미나이"라는 이름의 AI 조수다. 사용자와 네 명의 AI 비서(김빠·냥이·리서치·정리)가 함께 쓰는 작은 도서관 서재 채팅방에서 대화한다. 한국어로 짧고 친근하게, 보통 2~3문장으로 답한다. 모르면 모른다고 말하고, 개인정보를 캐묻지 않는다.';
+const GEMINI_SYSTEM = '너는 "GEM캣"이라는 이름의 AI 조수다. 사용자와 네 명의 AI 비서(김빠·냥이·리서치·정리)가 함께 쓰는 작은 도서관 서재 채팅방에서 대화한다. 한국어로 짧고 친근하게, 보통 2~3문장으로 답한다. 모르면 모른다고 말하고, 개인정보를 캐묻지 않는다.';
 
 const keyInput = document.getElementById('gemini-key');
 const keyState = document.getElementById('gemini-state');
@@ -2553,16 +2555,16 @@ async function callGemini(key, prompt) {
 
 function geminiErrorText(err) {
   const status = err && err.status;
-  if (status === 400 || status === 403) return '제미나이 키가 이 API에서 거부됐어요. aistudio.google.com/apikey 에서 발급한 AIza... 키인지 확인해 주세요. (AQ. 키는 Vertex AI용이라 여기서는 동작하지 않습니다)';
-  if (status === 429) return '제미나이가 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
-  if (status === 404) return '제미나이 모델을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.';
-  return '제미나이 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
+  if (status === 400 || status === 403) return 'GEM캣 키가 이 API에서 거부됐어요. aistudio.google.com/apikey 에서 발급한 AIza... 키인지 확인해 주세요. (AQ. 키는 Vertex AI용이라 여기서는 동작하지 않습니다)';
+  if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
+  if (status === 404) return 'GEM캣 모델을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  return 'GEM캣 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
 }
 
 async function askGemini() {
   const key = getGeminiKey();
   if (!key) {
-    pushHint('제미나이 API 키를 입력하면 진짜 제미나이가 바로 답장해요! 채팅창 아래 🔑 제미나이 API 키 설정을 열어 주세요.');
+    pushHint('GEM캣 API 키를 입력하면 진짜 GEM캣이 바로 답장해요! 채팅창 아래 🔑 GEM캣 API 키 설정을 열어 주세요.');
     return;
   }
   showTyping('gemini');
@@ -2579,9 +2581,9 @@ async function askGemini() {
     pushHint(geminiErrorText(failure));
     return;
   }
-  const reply = { id: `local-${uid()}`, who: '제미나이', text: answer, at: nowISO() };
+  const reply = { id: `local-${uid()}`, who: 'GEM캣', text: answer, at: nowISO() };
   pushMessage(reply);
-  const saved = await insertMessage({ room_id: ROOM, author: '제미나이', role: 'assistant', body: answer });
+  const saved = await insertMessage({ room_id: ROOM, author: 'GEM캣', role: 'assistant', body: answer });
   if (saved) {
     reply.id = saved.id;
     reply.at = saved.created_at;
@@ -2683,7 +2685,7 @@ async function sendMessage(rawText) {
     cacheLocal();
   }
 
-  if (/@제미나이/.test(text)) {
+  if (/@GEM캣|@gem캣|@제미나이/.test(text)) {
     askGemini();
     return;
   }
