@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>피클 오피스 · AI 비서 가상 회의실</title>
-<meta name="description" content="아기자기한 3D 클레이 미니어처 사무실에서 네 명의 AI 비서가 일하는 가상 회의실 데모입니다." />
-<meta name="theme-color" content="#FBEFE6" />
+<title>피클 오피스 · AI 비서의 도서관 서재</title>
+<meta name="description" content="따뜻한 원목과 책 냄새가 나는 3D 클레이 미니어처 도서관에서 네 명의 AI 비서가 일하는 가상 서재 데모입니다." />
+<meta name="theme-color" content="#F4E6CE" />
 <meta name="color-scheme" content="light" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FBEFE6'/%3E%3Cpath d='M20 46V20h22' stroke='%23E2543F' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="style.css?v=10" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F7EBD6'/%3E%3Cpath d='M20 46V20h22' stroke='%238C4A34' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
 <div id="app">
-  <section id="stage-wrap" aria-label="3D 가상 사무실">
+  <section id="stage-wrap" aria-label="3D 가상 도서관 서재">
     <div id="stage"></div>
 
     <div class="stage-top">
-      <span class="badge">3D 클레이 오피스</span>
+      <span class="badge">3D 클레이 도서관 서재</span>
       <button id="reset-view" class="chip-btn" type="button" title="시점 초기화">시점 초기화</button>
     </div>
 
@@ -32,13 +32,13 @@
         <span class="logo" aria-hidden="true">ㄱ</span>
         <div class="brand-text">
           <h1>피클 오피스</h1>
-          <p>AI 비서 4명이 일하는 가상 회의실</p>
+          <p>AI 비서 4명이 머무는 아늑한 서재</p>
         </div>
       </div>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="패널 탭">
-      <button class="tab is-active" role="tab" id="tab-chat" aria-selected="true" aria-controls="pane-chat" data-tab="chat">회의실 채팅</button>
+      <button class="tab is-active" role="tab" id="tab-chat" aria-selected="true" aria-controls="pane-chat" data-tab="chat">서재 채팅</button>
       <button class="tab" role="tab" id="tab-board" aria-selected="false" aria-controls="pane-board" data-tab="board">할 일 보드</button>
     </nav>
 
@@ -104,6 +104,6 @@
   }
 }
 </script>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>
