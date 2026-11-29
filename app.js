@@ -2217,23 +2217,33 @@ function withMentions(htmlSafeText) {
   return htmlSafeText.replace(/(@[가-힣A-Za-z]+)/g, '<span class="mention-tag">$1</span>');
 }
 
-const GEMINI_META = { name: '제미나이', role: 'AI 조수', color: '#4285F4', initialChar: 'G' };
+const GEMINI_META = { name: '제미나이', role: 'Gemini', color: '#4285F4', initialChar: 'G' };
+const GPT_META = { name: '지피티', role: 'ChatGPT', color: '#10A37F', initialChar: 'G' };
+
+/* 다른 AI가 REST/플러그인으로 남긴 글의 이름표 */
+const OTHER_AI = {
+  지피티: GPT_META,
+  gpt: GPT_META,
+  chatgpt: GPT_META,
+  openai: GPT_META,
+  제미나이: GEMINI_META,
+  gemini: GEMINI_META,
+};
 
 function agentMeta(who) {
   if (who === 'me') return { name: '사장님', role: '나', color: '#5E7284', initialChar: '나', isMe: true };
-  if (who === '제미나이' || who === 'gemini') return { ...GEMINI_META, isMe: false };
   if (who === 'hint') return { name: '안내', role: '', color: '#9AA0A6', initialChar: '!', isMe: false };
   if (AGENTS[who]) return AGENTS[who];
-  /* REST 로 들어온 다른 AI — 이름을 그대로 보여 줍니다 */
-  const name = String(who || '외부 AI');
-  return { name, role: '외부 AI', color: '#8A6FB0', initialChar: name.slice(0, 1).toUpperCase(), isMe: false };
+  const key = String(who || '').trim();
+  const known = OTHER_AI[key] || OTHER_AI[key.toLowerCase()];
+  if (known) return { ...known, isMe: false };
+  /* 그 밖의 외부 AI — 이름을 그대로 보여 줍니다 */
+  const name = key || '외부 AI';
+  return { name, role: 'AI 조수', color: '#8A6FB0', initialChar: name.slice(0, 1).toUpperCase(), isMe: false };
 }
 
 function messageHTML(msg) {
   const meta = agentMeta(msg.who);
-  if (!AGENTS[msg.who] && msg.role && meta.role === '외부 AI') {
-    meta.role = msg.role === 'assistant' ? 'AI 조수' : msg.role;
-  }
   return `
     <div class="msg ${meta.isMe ? 'is-me' : ''}" data-id="${escapeHTML(String(msg.id))}">
       <div class="avatar ${meta.isMe ? 'is-me' : ''}" style="${meta.isMe ? '' : `background:${meta.color}`}">${escapeHTML(meta.initialChar)}</div>
