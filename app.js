@@ -2528,24 +2528,43 @@ function buildGeminiContents() {
   return contents;
 }
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+/* 무료 티어에서 열리는 모델을 앞에서부터 순서대로 시도합니다. */
+const GEMINI_MODELS = [
+  'gemini-flash-latest',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-2.0-flash',
+];
 
-function geminiEndpoints(key, model) {
-  const list = [
+/* 엔드포인트가 바깥 루프, 모델이 안쪽 루프입니다.
+   1순위(AI Studio 표준 경로)에서 모든 무료 모델을 다 써 보고, 전부 실패했을 때만 2순위(Vertex AI Express)로 넘어갑니다. */
+const GEMINI_ENDPOINTS = [
+  {
     /* 1순위: AI Studio 표준 경로. 키는 URL 쿼리가 아니라 x-goog-api-key 헤더로 보냅니다.
        (2026년 5월 이후 발급되는 AQ. 신형 키는 ?key= 쿼리로는 인증되지 않음) */
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-  ];
-  /* 2순위 폴백: AQ. 키가 Vertex AI Express 전용일 경우를 대비 */
-  list.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`);
-  return list;
+    platform: 'generativelanguage',
+    url: (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+  },
+  {
+    /* 2순위 폴백: AQ. 키가 Vertex AI Express 전용일 경우를 대비 */
+    platform: 'aiplatform',
+    url: (model) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`,
+  },
+];
+
+function geminiModelLabel() {
+  return GEMINI_MODELS[0];
 }
 
+/* 우선순위: 1순위 경로의 실제 에러(non-404) > 1순위 경로 404 > 2순위 경로 에러 > 네트워크 차단 */
 function geminiErrorScore(err) {
   if (!err) return -1;
   if (err.kind === 'cors') return 0;
-  if (err.status === 404) return 1;
-  if (err.status) return 2;
+  const primary = err.platform !== 'aiplatform';
+  if (primary && err.status === 404) return 3;
+  if (primary && err.status) return 4;
+  if (primary) return 2;
   return 1;
 }
 
@@ -2559,26 +2578,29 @@ async function callGemini(key, prompt) {
   });
 
   const errors = [];
-  for (let m = 0; m < GEMINI_MODELS.length; m += 1) {
-    const model = GEMINI_MODELS[m];
-    const urls = geminiEndpoints(key, model);
-    for (let u = 0; u < urls.length; u += 1) {
+  for (let e = 0; e < GEMINI_ENDPOINTS.length; e += 1) {
+    const endpoint = GEMINI_ENDPOINTS[e];
+    for (let m = 0; m < GEMINI_MODELS.length; m += 1) {
+      const model = GEMINI_MODELS[m];
+      const url = endpoint.url(model);
       let res;
       try {
-        res = await fetch(urls[u], {
+        res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body,
         });
       } catch (err) {
-        /* CORS·네트워크 차단 → 다음 주소도 시도 */
+        /* CORS·네트워크 차단 → 같은 경로의 다음 모델도 시도 */
         const blocked = new Error('network');
         blocked.kind = 'cors';
+        blocked.platform = endpoint.platform;
+        blocked.model = model;
         errors.push(blocked);
         continue;
       }
       if (!res.ok) {
-        /* 응답의 짧은 사유만 남기고(키 값은 절대 노출하지 않음) 다음 주소·모델도 시도 */
+        /* 응답의 짧은 사유만 남기고(키 값은 절대 노출하지 않음) 다음 모델·다음 경로도 시도 */
         let reason = '';
         try {
           const errJson = await res.clone().json();
@@ -2589,6 +2611,8 @@ async function callGemini(key, prompt) {
         const err = new Error(reason ? `${reason} (HTTP ${res.status})` : `HTTP ${res.status}`);
         err.status = res.status;
         err.reason = String(reason).slice(0, 160);
+        err.platform = endpoint.platform;
+        err.model = model;
         errors.push(err);
         continue;
       }
@@ -2598,6 +2622,9 @@ async function callGemini(key, prompt) {
       if (!text) {
         const emptyErr = new Error('빈 응답');
         emptyErr.status = 0;
+        emptyErr.kind = 'empty';
+        emptyErr.platform = endpoint.platform;
+        emptyErr.model = model;
         errors.push(emptyErr);
         continue;
       }
@@ -2605,7 +2632,8 @@ async function callGemini(key, prompt) {
     }
   }
   if (!errors.length) throw new Error('응답 없음');
-  throw errors.reduce((a, b) => (geminiErrorScore(b) >= geminiErrorScore(a) ? b : a));
+  /* `>`(엄격 부등호): 같은 점수면 먼저 시도한(=1순위 경로) 에러를 그대로 남깁니다. */
+  throw errors.reduce((a, b) => (geminiErrorScore(b) > geminiErrorScore(a) ? b : a));
 }
 
 function geminiErrorText(err) {
@@ -2616,7 +2644,7 @@ function geminiErrorText(err) {
     return `GEM캣 키가 거부됐어요${why}. aistudio.google.com/apikey 에서 발급한 키(AQ. 또는 AIza)인지, 키 사용 제한이 없는지 확인해 주세요.`;
   }
   if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
-  if (status === 404) return 'GEM캣 모델 경로를 찾지 못했어요(gemini-2.5-flash → 2.0-flash 순으로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.';
+  if (status === 404) return `GEM캣 모델 경로를 찾지 못했어요(무료 모델 ${GEMINI_MODELS.length}종을 ${geminiModelLabel()}부터 순서대로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.`;
   const detail = err && err.message ? ` · ${err.message}` : '';
   return `GEM캣 연결에 실패했어요${detail}. AI Studio(aistudio.google.com/apikey)에서 발급한 키(AQ. 또는 AIza)인지, 키 사용 제한이 없는지 확인해 주세요.`;
 }
