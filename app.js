@@ -42,15 +42,15 @@ const C = {
   bgEdge: '#B78C61',
   slab: '#563722',
   slabDeep: '#3F2717',
-  floor: '#C3935C',
-  rim: '#7C5233',
+  floor: '#D3A876',
+  rim: '#8A5F3D',
 
   /* 벽 · 목재 */
-  plaster: '#E9D8BB',
-  wainscot: '#C9A87D',
-  oak: '#A97244',
-  oakLight: '#C79B69',
-  oakDeep: '#8A5B36',
+  plaster: '#F1E4CB',
+  wainscot: '#D8BC94',
+  oak: '#B27C4C',
+  oakLight: '#D2A979',
+  oakDeep: '#946138',
   walnut: '#6B4526',
   walnutDeep: '#4C301C',
   walnutSoft: '#7E5637',
@@ -249,19 +249,39 @@ function softDiscTexture(inner = 'rgba(255,255,255,0.9)', outer = 'rgba(255,255,
   });
 }
 
+/* 램프 불빛 번짐 (따뜻한 할로) */
+const GLOW_TEX = softDiscTexture('rgba(255,214,150,0.85)', 'rgba(255,214,150,0)');
+function makeGlow(parent, x, y, z, s = 1.2, opacity = 0.42) {
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: GLOW_TEX,
+      color: 0xFFD08E,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  sp.position.set(x, y, z);
+  sp.scale.set(s, s, 1);
+  sp.renderOrder = 3;
+  parent.add(sp);
+  return sp;
+}
+
 /* 오크 마루 — 널판 이음새와 나뭇결 */
 function woodFloorTexture() {
   const tex = makeCanvasTexture(640, 640, (ctx, w, h) => {
-    ctx.fillStyle = '#C3935C';
+    ctx.fillStyle = '#D8AE7E';
     ctx.fillRect(0, 0, w, h);
     const rows = 7;
     const plankH = h / rows;
-    const tones = ['#C99A63', '#BE8B52', '#D2A66E', '#C09158', '#B9864F', '#CD9F68'];
+    const tones = ['#DCB487', '#D2A876', '#E2BC90', '#CCA170', '#D8AC7C', '#E0B78A'];
     for (let row = 0; row < rows; row += 1) {
       const y = row * plankH;
       let x = -((row % 3) * 120);
       while (x < w) {
-        const segW = 170 + rnd() * 190;
+        const segW = 120 + rnd() * 150;
         ctx.fillStyle = tones[(row * 3 + Math.floor(rnd() * 6)) % tones.length];
         ctx.fillRect(x, y, segW, plankH);
         /* 나뭇결 */
@@ -275,7 +295,7 @@ function woodFloorTexture() {
           ctx.stroke();
         }
         /* 세로 이음새 */
-        ctx.strokeStyle = 'rgba(74,44,24,0.34)';
+        ctx.strokeStyle = 'rgba(94,60,34,0.22)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -283,7 +303,7 @@ function woodFloorTexture() {
         ctx.stroke();
         x += segW;
       }
-      ctx.strokeStyle = 'rgba(70,42,22,0.32)';
+      ctx.strokeStyle = 'rgba(94,60,34,0.2)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -293,7 +313,7 @@ function woodFloorTexture() {
   });
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2.8, 2.1);
+  tex.repeat.set(4.6, 3.5);
   return tex;
 }
 
@@ -337,13 +357,13 @@ scene.fog = new THREE.Fog(C.bgEdge, 64, 118);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFE8C8, 0x5A3E2A, 0.66);
+const hemi = new THREE.HemisphereLight(0xFFEDD6, 0x6B4A32, 0.82);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFE2BE, 0.26);
+const ambient = new THREE.AmbientLight(0xFFE6C6, 0.32);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFE5BC, 1.52);
+const keyLight = new THREE.DirectionalLight(0xFFE9C6, 1.9);
 keyLight.position.set(14, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -358,11 +378,11 @@ keyLight.shadow.normalBias = 0.035;
 keyLight.shadow.radius = 3;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xBFD2E4, 0.30);
+const fillLight = new THREE.DirectionalLight(0xCBDCEA, 0.34);
 fillLight.position.set(-14, 9, -10);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xFFC492, 0.30);
+const rimLight = new THREE.DirectionalLight(0xFFCB9C, 0.34);
 rimLight.position.set(-6, 7, 16);
 scene.add(rimLight);
 
@@ -432,10 +452,10 @@ const ANCHORS = {
     { x: -4.9, z: 9.3, rot: faceTo(-4.9, 9.3, -8.5, 9.0) },
   ],
   thinking: [
-    { x: 7.9, z: 6.5, rot: faceTo(7.9, 6.5, 7.4, 9.3) },
-    { x: 9.3, z: 8.7, rot: faceTo(9.3, 8.7, 7.6, 9.3) },
-    { x: 5.5, z: 6.7, rot: faceTo(5.5, 6.7, 6.4, 8.4) },
-    { x: 10.5, z: 6.1, rot: faceTo(10.5, 6.1, 7.8, 9.0) },
+    { x: 7.6, z: 6.4, rot: faceTo(7.6, 6.4, 9.9, 9.2) },
+    { x: 10.7, z: 7.9, rot: faceTo(10.7, 7.9, 9.9, 9.4) },
+    { x: 5.2, z: 6.9, rot: faceTo(5.2, 6.9, 6.6, 8.5) },
+    { x: 11.4, z: 6.2, rot: faceTo(11.4, 6.2, 9.6, 9.2) },
   ],
 };
 
@@ -662,6 +682,7 @@ function makeBankerLamp(parent, x, y, z, opts = {}) {
     0
   );
   glow.castShadow = false;
+  makeGlow(g, 0.05, 0.3, 0.02, 1.0, 0.34);
   if (light > 0) {
     const pl = new THREE.PointLight(0xFFC98E, light, 4.2, 2);
     pl.position.set(0.05, 0.26, 0.06);
@@ -690,6 +711,7 @@ function makeFloorLamp(parent, x, z, opts = {}) {
     0
   );
   bulb.castShadow = false;
+  makeGlow(g, 0, 2.2, 0, 2.1, 0.4);
   if (light > 0) {
     const pl = new THREE.PointLight(0xFFCF9A, light, 10, 2);
     pl.position.set(0, 2.1, 0);
@@ -718,6 +740,7 @@ function makePendantLamp(parent, x, z, opts = {}) {
     0
   );
   bulb.castShadow = false;
+  makeGlow(g, 0, y + 0.02, 0, 2.4, 0.36);
   if (light > 0) {
     const pl = new THREE.PointLight(0xFFCB92, light, dist, 2);
     pl.position.set(0, y - 0.05, 0);
@@ -1017,6 +1040,7 @@ function makeTableLamp(parent, x, y, z, opts = {}) {
     0
   );
   bulb.castShadow = false;
+  makeGlow(g, 0, 0.48, 0, 1.1, 0.32);
   if (light > 0) {
     const pl = new THREE.PointLight(0xFFCB92, light, 4.5, 2);
     pl.position.set(0, 0.5, 0);
@@ -1035,7 +1059,7 @@ function buildWorkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -6.9, -4.9, 10.4, 4.5, '#8E5F49', '#C9A87D');
+  makeRug(zone, -6.9, -4.9, 10.4, 4.5, '#D9C3A0', '#8E5F49');
 
   /* 테이블 */
   const table = new THREE.Group();
@@ -1095,7 +1119,7 @@ function buildSearchZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, 6.6, -4.75, 9.8, 4.9, '#5E7261', '#CBBB98');
+  makeRug(zone, 6.6, -4.75, 9.8, 4.9, '#728A74', '#DCCBA8');
 
   /* 벽면 대형 책장 */
   buildBookcase(zone, { x: 7.5, z: -9.28, width: 9.9, height: 3.72, rows: 4, bayTarget: 3.2 });
@@ -1152,7 +1176,7 @@ function buildMeetingZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.95, '#7C4A42', '#D4C2A2');
+  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.95, '#94605A', '#E3D3B6');
 
   const table = new THREE.Group();
   table.position.set(MEETING_CENTER[0], 0, MEETING_CENTER[1]);
@@ -1255,24 +1279,23 @@ function buildThinkZone() {
 
   makeRoundRug(zone, 7.6, 7.4, 3.15, '#C79A6B', '#EBDCBE');
 
-  /* 큰 아치형 창 */
-  const win = makeArchWindow(zone, 7.35, 9.45, { width: 4.5, sill: 0.8, height: 3.1, rotY: Math.PI, curtains: true });
-  /* 창턱 아래 독서 벤치 */
-  put(zone, Geo.rb(2.7, 0.16, 0.9, 0.06), matOf(C.oak, { roughness: 0.8 }), 8.5, 0.72, 8.95);
-  put(zone, Geo.rb(0.16, 0.7, 0.8, 0.04), matOf(C.walnut, { roughness: 0.85 }), 7.3, 0.35, 8.95);
-  put(zone, Geo.rb(0.16, 0.7, 0.8, 0.04), matOf(C.walnut, { roughness: 0.85 }), 9.7, 0.35, 8.95);
-  put(zone, Geo.rb(0.54, 0.12, 0.7, 0.08), matOf(C.burgundySoft, { roughness: 0.95 }), 7.95, 0.85, 8.95);
-  makeBookStack(zone, 9.25, 0.82, 8.9, { count: 3, size: 0.75 });
+  /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
+  const win = makeArchWindow(zone, 9.9, 9.55, { width: 3.6, sill: 0.62, height: 2.85, rotY: Math.PI, curtains: true });
   win.castShadow = false;
+  put(zone, Geo.rb(2.5, 0.16, 0.88, 0.06), matOf(C.oak, { roughness: 0.8 }), 9.9, 0.72, 9.06);
+  put(zone, Geo.rb(0.16, 0.7, 0.78, 0.04), matOf(C.walnut, { roughness: 0.85 }), 8.75, 0.35, 9.06);
+  put(zone, Geo.rb(0.16, 0.7, 0.78, 0.04), matOf(C.walnut, { roughness: 0.85 }), 11.05, 0.35, 9.06);
+  put(zone, Geo.rb(0.5, 0.12, 0.68, 0.08), matOf(C.burgundySoft, { roughness: 0.95 }), 9.35, 0.85, 9.06);
+  makeBookStack(zone, 10.55, 0.82, 9.0, { count: 3, size: 0.72 });
 
   /* 암체어 · 빈백 */
-  makeArmchair(zone, 6.35, 8.25, Math.PI - 0.1, C.burgundy);
-  const bean = put(zone, Geo.ball(1.0, 26), matOf('#7E8C6A', { roughness: 0.96 }), 10.25, 0.5, 7.3);
+  makeArmchair(zone, 6.55, 8.45, 0.34, C.burgundy);
+  const bean = put(zone, Geo.ball(1.0, 26), matOf('#7E8C6A', { roughness: 0.96 }), 4.85, 0.5, 8.55);
   bean.scale.set(1, 0.55, 1);
 
   /* 사이드 테이블 + 램프 */
   const side = new THREE.Group();
-  side.position.set(4.85, 0, 8.1);
+  side.position.set(8.05, 0, 8.35);
   put(side, Geo.cyl(0.62, 0.62, 0.12, 28), matOf(C.oak, { roughness: 0.78 }), 0, 0.68, 0);
   put(side, Geo.cyl(0.12, 0.16, 0.62, 14), matOf(C.walnut, { roughness: 0.86 }), 0, 0.34, 0);
   put(side, Geo.cyl(0.4, 0.44, 0.08, 20), matOf(C.walnut, { roughness: 0.86 }), 0, 0.05, 0);
@@ -1282,11 +1305,11 @@ function buildThinkZone() {
   zone.add(side);
 
   /* 화분 · 책더미 */
-  makePlant(zone, 11.6, 8.9, 1.45, '#B4653F');
-  makePlant(zone, 4.05, 9.3, 0.7, '#8A6A4A');
-  makeBookStack(zone, 4.5, 0, 6.3, { count: 6, size: 1.1 });
-  makeBookStack(zone, 11.0, 0, 6.2, { count: 3, size: 0.95 });
-  makeBookStack(zone, 9.1, 0, 6.7, { count: 2, size: 0.85 });
+  makePlant(zone, 12.0, 7.6, 1.35, '#B4653F');
+  makePlant(zone, 4.15, 9.35, 0.7, '#8A6A4A');
+  makeBookStack(zone, 5.6, 0, 6.5, { count: 6, size: 1.1 });
+  makeBookStack(zone, 10.9, 0, 6.35, { count: 3, size: 0.95 });
+  makeBookStack(zone, 8.9, 0, 6.65, { count: 2, size: 0.85 });
 
   return zone;
 }
@@ -1622,7 +1645,7 @@ const CONTACT_TEX = softDiscTexture('rgba(92,62,40,0.8)', 'rgba(92,62,40,0)');
 /* ----------------------------------------------------------
    9. 비서 컨트롤러
 ---------------------------------------------------------- */
-const CHAR_SCALE = 1.2;
+const CHAR_SCALE = 1.26;
 
 class Assistant {
   constructor(def) {
