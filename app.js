@@ -2223,11 +2223,17 @@ function agentMeta(who) {
   if (who === 'me') return { name: '사장님', role: '나', color: '#5E7284', initialChar: '나', isMe: true };
   if (who === '제미나이' || who === 'gemini') return { ...GEMINI_META, isMe: false };
   if (who === 'hint') return { name: '안내', role: '', color: '#9AA0A6', initialChar: '!', isMe: false };
-  return AGENTS[who] || { name: '비서', role: '', color: '#9AA0A6', initialChar: '?', isMe: false };
+  if (AGENTS[who]) return AGENTS[who];
+  /* REST 로 들어온 다른 AI — 이름을 그대로 보여 줍니다 */
+  const name = String(who || '외부 AI');
+  return { name, role: '외부 AI', color: '#8A6FB0', initialChar: name.slice(0, 1).toUpperCase(), isMe: false };
 }
 
 function messageHTML(msg) {
   const meta = agentMeta(msg.who);
+  if (!AGENTS[msg.who] && msg.role && meta.role === '외부 AI') {
+    meta.role = msg.role === 'assistant' ? 'AI 조수' : msg.role;
+  }
   return `
     <div class="msg ${meta.isMe ? 'is-me' : ''}" data-id="${escapeHTML(String(msg.id))}">
       <div class="avatar ${meta.isMe ? 'is-me' : ''}" style="${meta.isMe ? '' : `background:${meta.color}`}">${escapeHTML(meta.initialChar)}</div>
