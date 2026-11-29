@@ -627,35 +627,119 @@ function makePlant(parent, x, z, scale = 1, potColor = C.terracotta) {
   return g;
 }
 
-/* 러그 (사각) */
-function makeRug(parent, x, z, w, d, inner, outer, opts = {}) {
+/* 러그 — 짜임 결이 있는 한 장의 천 (테두리 무늬 포함) */
+function rugCanvas(w, d, inner, border, accent, round = false) {
+  const W = 440;
+  const H = Math.max(150, Math.round((W * d) / w));
+  return makeCanvasTexture(W, H, (ctx) => {
+    ctx.clearRect(0, 0, W, H);
+    const m = Math.round(Math.min(W, H) * 0.1);
+    if (round) {
+      ctx.fillStyle = border;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = inner;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - m, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - m * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = accent;
+      const n = 28;
+      for (let i = 0; i < n; i += 1) {
+        const a = (i / n) * Math.PI * 2;
+        const rr = Math.min(W, H) / 2 - m * 0.78;
+        ctx.beginPath();
+        ctx.arc(W / 2 + Math.cos(a) * rr, H / 2 + Math.sin(a) * rr, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = border;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = inner;
+      ctx.fillRect(m, m, W - 2 * m, H - 2 * m);
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(m + 9, m + 9, W - 2 * m - 18, H - 2 * m - 18);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = accent;
+      const n = Math.max(6, Math.round(W / 32));
+      for (let i = 0; i < n; i += 1) {
+        const t = (i + 0.5) / n;
+        ctx.beginPath();
+        ctx.arc(t * W, m * 0.52, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(t * W, H - m * 0.52, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    /* 천의 씨실·날실 결 */
+    ctx.globalAlpha = 0.06;
+    ctx.strokeStyle = '#3A2418';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 6) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 6) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+function makeRug(parent, x, z, w, d, inner, border, accent = '#8E5F49', opts = {}) {
   const g = new THREE.Group();
-  g.position.set(x, 0.018, z);
+  g.position.set(x, 0, z);
   if (opts.rotY) g.rotation.y = opts.rotY;
-  const base = new THREE.Mesh(Geo.rb(w, 0.03, d, 0.08), stdMat(outer, { roughness: 0.98 }));
-  base.receiveShadow = true;
-  g.add(base);
-  const top = new THREE.Mesh(Geo.rb(w - 0.36, 0.028, d - 0.36, 0.06), stdMat(inner, { roughness: 0.98 }));
-  top.position.y = 0.026;
-  top.receiveShadow = true;
-  g.add(top);
+  const edge = new THREE.Mesh(Geo.rb(w, 0.022, d, 0.1), stdMat(border, { roughness: 0.98 }));
+  edge.position.y = 0.012;
+  edge.receiveShadow = true;
+  g.add(edge);
+  const tex = rugCanvas(w, d, inner, border, accent);
+  const face = new THREE.Mesh(
+    Geo.plane(w - 0.04, d - 0.04),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, transparent: true })
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.026;
+  face.receiveShadow = true;
+  g.add(face);
   parent.add(g);
   return g;
 }
 
 /* 러그 (원형) */
-function makeRoundRug(parent, x, z, r, inner, outer) {
+function makeRoundRug(parent, x, z, r, inner, border, accent = '#C79A42') {
   const g = new THREE.Group();
-  g.position.set(x, 0.016, z);
-  const base = new THREE.Mesh(Geo.circle(r, 52), stdMat(outer, { roughness: 0.98 }));
-  base.rotation.x = -Math.PI / 2;
-  base.receiveShadow = true;
-  g.add(base);
-  const top = new THREE.Mesh(Geo.circle(r - 0.26, 52), stdMat(inner, { roughness: 0.98 }));
-  top.rotation.x = -Math.PI / 2;
-  top.position.y = 0.012;
-  top.receiveShadow = true;
-  g.add(top);
+  g.position.set(x, 0, z);
+  const edge = new THREE.Mesh(Geo.circle(r, 56), stdMat(border, { roughness: 0.98 }));
+  edge.rotation.x = -Math.PI / 2;
+  edge.position.y = 0.014;
+  edge.receiveShadow = true;
+  g.add(edge);
+  const tex = rugCanvas(r * 2, r * 2, inner, border, accent, true);
+  const face = new THREE.Mesh(
+    Geo.plane(r * 2 - 0.05, r * 2 - 0.05),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, transparent: true })
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.028;
+  face.receiveShadow = true;
+  g.add(face);
   parent.add(g);
   return g;
 }
@@ -929,9 +1013,11 @@ function makeGlobe(parent, x, y, z, s = 1) {
   put(g, Geo.cyl(0.11, 0.15, 0.06, 16), matOf(C.walnut, { roughness: 0.8 }), 0, 0.03, 0);
   put(g, Geo.cyl(0.026, 0.03, 0.16, 10), matOf(C.brass, { roughness: 0.4, metalness: 0.45 }), 0, 0.13, 0);
   put(g, Geo.ball(0.3, 26), ocean, 0, 0.44, 0);
-  put(g, Geo.ball(0.15, 16), land, 0.12, 0.55, 0.14).scale.set(1.25, 0.85, 1);
-  put(g, Geo.ball(0.11, 14), land, -0.1, 0.34, 0.18).scale.set(1.1, 1.3, 0.9);
-  put(g, Geo.ball(0.09, 12), land, 0.14, 0.32, -0.14).scale.set(0.9, 1.2, 0.9);
+  put(g, Geo.ball(0.12, 16), land, 0.12, 0.56, 0.15).scale.set(1.15, 0.8, 0.8);
+  put(g, Geo.ball(0.08, 14), land, -0.06, 0.42, 0.24).scale.set(1.2, 1.5, 0.7);
+  put(g, Geo.ball(0.075, 12), land, 0.19, 0.36, -0.13).scale.set(0.9, 1.2, 0.9);
+  put(g, Geo.ball(0.055, 12), land, -0.2, 0.52, -0.1).scale.set(1.4, 0.9, 0.8);
+  put(g, Geo.ball(0.045, 10), land, 0.05, 0.27, -0.24).scale.set(1.1, 1.0, 0.7);
   const ring = put(g, Geo.torus(0.34, 0.02, Math.PI * 2, 30), matOf(C.brassLight, { roughness: 0.35, metalness: 0.5 }), 0, 0.44, 0);
   ring.rotation.set(0.2, 0.35, 0);
   parent.add(g);
@@ -1059,7 +1145,7 @@ function buildWorkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -6.9, -4.9, 10.4, 4.5, '#D9C3A0', '#8E5F49');
+  makeRug(zone, -6.9, -4.9, 10.4, 4.5, '#E2D3B2', '#8E5F49', '#7E8C6A');
 
   /* 테이블 */
   const table = new THREE.Group();
@@ -1075,7 +1161,8 @@ function buildWorkZone() {
 
   /* 테이블 위 — 스탠드 · 노트북 · 책 */
   [-2.8, 0, 2.8].forEach((lx, i) => {
-    makeBankerLamp(table, lx, 1.47, -0.16, { light: i === 1 ? 2.2 : 0, rotY: i === 1 ? 0.1 : -0.08 });
+    put(table, Geo.rb(0.68, 0.012, 0.5, 0.02), matOf('#F0E5CD', { roughness: 0.96 }), lx, 1.472, -0.16);
+    makeBankerLamp(table, lx, 1.478, -0.16, { light: i === 1 ? 2.2 : 0, rotY: i === 1 ? 0.1 : -0.08 });
     makeMug(table, lx + 0.42, 1.55, 0.34, i === 0 ? '#E4D3B6' : i === 1 ? '#8C6A4A' : '#C2B59A');
   });
   /* 노트북 */
@@ -1119,7 +1206,7 @@ function buildSearchZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, 6.6, -4.75, 9.8, 4.9, '#728A74', '#DCCBA8');
+  makeRug(zone, 6.6, -4.75, 9.8, 4.9, '#76896F', '#DCCBA8', '#C79A42');
 
   /* 벽면 대형 책장 */
   buildBookcase(zone, { x: 7.5, z: -9.28, width: 9.9, height: 3.72, rows: 4, bayTarget: 3.2 });
@@ -1176,7 +1263,7 @@ function buildMeetingZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.95, '#94605A', '#E3D3B6');
+  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.95, '#8E5B54', '#E3D3B6', '#C79A42');
 
   const table = new THREE.Group();
   table.position.set(MEETING_CENTER[0], 0, MEETING_CENTER[1]);
@@ -1221,7 +1308,7 @@ function buildLounge() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -7.6, 7.5, 6.6, 4.3, '#B99B6E', '#EBDCBE');
+  makeRug(zone, -7.6, 7.5, 6.6, 4.3, '#C7A87A', '#EBDCBE', '#8E5F49');
 
   /* 소파 */
   const sofa = new THREE.Group();
@@ -1240,6 +1327,10 @@ function buildLounge() {
   /* 무릎 담요 */
   put(sofa, Geo.rb(0.7, 0.1, 1.1, 0.05), matOf('#C08E5E', { roughness: 0.96 }), 1.5, 1.0, 0.1, 0, 0.15);
   zone.add(sofa);
+
+  /* 소파 팔걸이 위 책 */
+  makeBookStack(zone, -10.15, 1.36, 9.0, { count: 2, size: 0.62 });
+  makeBookStack(zone, -6.85, 1.36, 9.05, { count: 2, size: 0.58, ry: 0.3 });
 
   /* 티테이블 */
   const tea = new THREE.Group();
@@ -1277,7 +1368,7 @@ function buildThinkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, 7.6, 7.4, 3.15, '#C79A6B', '#EBDCBE');
+  makeRoundRug(zone, 7.6, 7.4, 3.15, '#D8C09A', '#8E5F49', '#7C3F3A');
 
   /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
   const win = makeArchWindow(zone, 9.9, 9.55, { width: 3.6, sill: 0.62, height: 2.85, rotY: Math.PI, curtains: true });
@@ -1320,7 +1411,7 @@ function buildFillers() {
   world.add(g);
 
   /* 가운데 독서 코너 */
-  makeRoundRug(g, -2.4, 7.6, 1.7, '#C08E5E', '#EBDCBE');
+  makeRoundRug(g, -2.4, 7.6, 1.7, '#D3B78C', '#7E8C6A', '#8E5F49');
   const tbl = new THREE.Group();
   tbl.position.set(-2.4, 0, 7.6);
   put(tbl, Geo.cyl(0.62, 0.62, 0.12, 28), matOf(C.oak, { roughness: 0.78 }), 0, 0.66, 0);
