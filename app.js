@@ -481,8 +481,8 @@ const ZONES = {
   working: { label: '열람 구역', short: '열람', color: '#B98B57', at: [-9.0, -4.6] },
   searching: { label: '서가 구역', short: '서가', color: '#2F6B4F', at: [7.2, -5.0] },
   meeting: { label: '세미나 테이블', short: '세미나', color: '#5C6B7A', at: [0, 2.6] },
-  resting: { label: '북카페 라운지', short: '라운지', color: '#7E8C6A', at: [-7.6, 7.4] },
-  thinking: { label: '창가 독서존', short: '독서', color: '#6B8E9E', at: [8.6, 6.6] },
+  resting: { label: '북카페 라운지', short: '라운지', color: '#7E8C6A', at: [7.8, 7.2] },
+  thinking: { label: '창가 독서존', short: '독서', color: '#6B8E9E', at: [-10.4, 4.6] },
 };
 
 const STATES = {
@@ -525,17 +525,17 @@ const ANCHORS = {
   meeting: meetingSlots,
   /* 라운지 */
   resting: [
-    { x: -10.4, z: 7.9, rot: faceTo(-10.4, 7.9, -8.5, 9.0) },
-    { x: -5.2, z: 7.6, rot: faceTo(-5.2, 7.6, -8.5, 8.8) },
-    { x: -8.6, z: 6.1, rot: faceTo(-8.6, 6.1, -8.6, 8.4) },
-    { x: -4.9, z: 9.3, rot: faceTo(-4.9, 9.3, -8.5, 9.0) },
+    { x: 9.7, z: 7.6, rot: faceTo(9.7, 7.6, 8.6, 9.0) },
+    { x: 5.3, z: 7.4, rot: faceTo(5.3, 7.4, 8.4, 8.8) },
+    { x: 8.0, z: 6.1, rot: faceTo(8.0, 6.1, 8.0, 8.4) },
+    { x: 10.2, z: 8.9, rot: faceTo(10.2, 8.9, 8.6, 9.0) },
   ],
   /* 창가 독서존 */
   thinking: [
-    { x: 8.0, z: 6.5, rot: faceTo(8.0, 6.5, 9.6, 9.2) },
-    { x: 10.9, z: 7.0, rot: faceTo(10.9, 7.0, 9.8, 8.5) },
-    { x: 5.9, z: 6.9, rot: faceTo(5.9, 6.9, 6.6, 8.8) },
-    { x: 11.6, z: 6.0, rot: faceTo(11.6, 6.0, 9.8, 8.5) },
+    { x: -10.0, z: 5.2, rot: faceTo(-10.0, 5.2, -12.6, 4.6) },
+    { x: -9.0, z: 7.0, rot: faceTo(-9.0, 7.0, -12.6, 4.6) },
+    { x: -11.2, z: 7.8, rot: faceTo(-11.2, 7.8, -12.6, 4.6) },
+    { x: -9.4, z: 3.4, rot: faceTo(-9.4, 3.4, -12.6, 4.6) },
   ],
 };
 
@@ -606,8 +606,8 @@ function buildBase() {
     working: [-8.4, -2.2],
     searching: [7.0, -2.0],
     meeting: [0, -0.9],
-    resting: [-7.6, 5.0],
-    thinking: [8.4, 5.0],
+    resting: [7.8, 4.9],
+    thinking: [-9.2, 3.5],
   };
   Object.entries(labels).forEach(([key, [x, z]]) => {
     const mesh = floorLabelMesh(ZONES[key].label, ZONES[key].color);
@@ -1297,7 +1297,7 @@ function buildWorkZone() {
   makeBookStack(zone, -8.6, 0, -8.7, { count: 4, size: 0.9 });
 
   /* 바닥 러그 */
-  makeRug(zone, -9.6, -4.2, 5.2, 9.2, '#F7F6F2', '#E4E1D9', '#D3CFC4');
+  makeRug(zone, -9.6, -4.2, 5.2, 9.2, '#F4F3EF', '#DEDBD3', '#CFCBBF');
 
   return zone;
 }
@@ -1344,7 +1344,7 @@ function buildSearchZone() {
   makePlant(zone, 12.3, -5.6, 0.95);
   makeBookStack(zone, 12.0, 0, -3.4, { count: 4, size: 0.95 });
 
-  makeRug(zone, 7.2, -5.4, 9.4, 3.4, '#F2F6F2', '#E2E7E2', '#C9D3CA');
+  makeRug(zone, 7.2, -5.4, 9.4, 3.4, '#EFF3EF', '#DCE2DC', '#C4CEC5');
 
   return zone;
 }
@@ -1354,7 +1354,7 @@ function buildMeetingZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.9, '#F6F5F1', '#E4E1D9', '#D0CCC1');
+  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.9, '#F0EFE9', '#DAD7CF', '#C8C4B8');
 
   makeRoundTable(zone, MEETING_CENTER[0], MEETING_CENTER[1], 1.95, 1.24);
   const table = zone.children[zone.children.length - 1];
@@ -1384,18 +1384,18 @@ function buildMeetingZone() {
   return zone;
 }
 
-/* --- 북카페 라운지 --- */
+/* --- 북카페 라운지 (앞쪽 오른편) --- */
 function buildLounge() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -7.6, 7.5, 6.4, 4.2, '#F6F4EF', '#E4E0D7', '#D4CFC3');
+  makeRug(zone, 7.8, 7.5, 6.2, 4.2, '#F3F2ED', '#DDDAD2', '#CFCBBF');
 
-  makeSofa(zone, -8.5, 9.0, Math.PI);
+  makeSofa(zone, 8.6, 9.05, Math.PI);
 
   /* 티테이블 */
   const tea = new THREE.Group();
-  tea.position.set(-7.0, 0, 7.3);
+  tea.position.set(7.3, 0, 7.3);
   put(tea, Geo.cyl(0.95, 0.95, 0.1, 36), matOf('#FFFFFF', { roughness: 0.6 }), 0, 0.62, 0);
   put(tea, Geo.cyl(0.12, 0.16, 0.56, 16), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.31, 0);
   put(tea, Geo.cyl(0.5, 0.54, 0.08, 28), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.05, 0);
@@ -1407,39 +1407,35 @@ function buildLounge() {
   zone.add(tea);
 
   /* 바닥 방석 */
-  [[-5.4, 8.5, '#C9C3B4'], [-9.4, 6.1, '#B9C8B4']].forEach(([x, z, color]) => {
+  [[5.9, 8.3, '#C9C3B4'], [10.6, 6.2, '#B9C8B4']].forEach(([x, z, color]) => {
     const cushion = put(zone, Geo.ball(0.6, 22), matOf(color, { roughness: 0.95 }), x, 0.22, z);
     cushion.scale.set(1, 0.42, 1);
   });
 
-  makeLowShelf(zone, -11.9, 8.3, 1.6, 1.1, 0.55);
-  makeFloorLamp(zone, -10.6, 6.05, { light: 4 });
-  makeBigPlant(zone, -6.0, 9.5, 1.1);
-  makePlant(zone, -11.9, 6.0, 0.85);
-  makeBookStack(zone, -5.9, 0, 9.1, { count: 4, size: 0.95 });
-  makeBookStack(zone, -9.9, 0, 6.05, { count: 3, size: 0.85 });
+  makeLowShelf(zone, 11.9, 8.3, 1.6, 1.1, 0.55);
+  makeFloorLamp(zone, 10.8, 6.1, { light: 4 });
+  makeBigPlant(zone, 5.6, 9.5, 1.15);
+  makePlant(zone, 11.9, 5.9, 0.85);
+  makeBookStack(zone, 5.9, 0, 7.2, { count: 4, size: 0.95 });
+  makeBookStack(zone, 10.2, 0, 6.2, { count: 3, size: 0.85 });
 
   return zone;
 }
 
-/* --- 창가 독서존 --- */
+/* --- 창가 독서존 (왼쪽 벽 창가) --- */
 function buildThinkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, 7.8, 7.2, 3.0, '#F7F6F2', '#E4E1D9', '#D2CEC3');
+  makeRoundRug(zone, -10.5, 5.2, 2.9, '#F4F3EF', '#DDDAD2', '#CFCBBF');
 
-  /* 앞쪽 큰 블라인드 창 */
-  const win = makeBlindWindow(zone, 9.7, 8.65, { width: 4.0, height: 2.35, sill: 0.88 });
-  win.castShadow = false;
-
-  /* 암체어(창을 바라봄) · 빈백 */
-  makeArmchair(zone, 8.7, 9.15, Math.PI - 0.08);
-  makeBeanbag(zone, 6.2, 8.6, '#C9C3B4');
+  /* 암체어 · 빈백 */
+  makeArmchair(zone, -10.9, 5.6, Math.PI / 2 - 0.18);
+  makeBeanbag(zone, -11.2, 7.6, '#C9C3B4');
 
   /* 사이드 테이블 */
   const side = new THREE.Group();
-  side.position.set(10.8, 0, 9.15);
+  side.position.set(-9.1, 0, 6.5);
   put(side, Geo.cyl(0.5, 0.5, 0.09, 26), matOf('#FFFFFF', { roughness: 0.6 }), 0, 0.58, 0);
   put(side, Geo.cyl(0.1, 0.14, 0.54, 14), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.29, 0);
   put(side, Geo.cyl(0.32, 0.36, 0.06, 20), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.04, 0);
@@ -1448,11 +1444,12 @@ function buildThinkZone() {
   zone.add(side);
 
   /* 식물 · 책더미 */
-  makeBigPlant(zone, 11.9, 8.1, 1.35);
-  makePlant(zone, 5.0, 9.3, 0.85);
-  makeBookStack(zone, 5.6, 0, 6.4, { count: 5, size: 1.0 });
-  makeBookStack(zone, 10.6, 0, 6.6, { count: 3, size: 0.9 });
-  makeOpenBook(zone, 7.0, 0.05, 8.1, 0.5, 0.8, '#8A93CE');
+  makeBigPlant(zone, -12.2, 7.6, 1.3);
+  makePlant(zone, -12.2, 2.6, 0.9);
+  makePlant(zone, -8.4, 8.9, 0.8);
+  makeBookStack(zone, -9.5, 0, 4.1, { count: 5, size: 1.0 });
+  makeBookStack(zone, -11.7, 0, 3.3, { count: 3, size: 0.9 });
+  makeOpenBook(zone, -10.2, 0.06, 6.9, 0.6, 0.8, '#8A93CE');
 
   return zone;
 }
@@ -1492,7 +1489,7 @@ function buildFillers() {
   g.add(cab);
 
   makeBigPlant(g, 4.9, 3.6, 1.2);
-  makeBigPlant(g, -11.9, 2.9, 1.15);
+  makeBigPlant(g, -4.8, 3.4, 1.15);
   makePlant(g, -12.1, 10.2, 0.8);
   makePlant(g, 12.3, 10.5, 0.9);
   makeBookStack(g, -11.2, 0, -1.9, { count: 3, size: 0.9 });
