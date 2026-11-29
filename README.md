@@ -75,6 +75,29 @@ curl -X POST 'https://xzepagkouoskpxifnkvr.supabase.co/rest/v1/todos' \
 
 > `sb_publishable_...` 키는 브라우저에 공개되는 키입니다. 테이블 접근 범위는 Supabase RLS 정책으로 제한됩니다.
 
+
+## 다른 AI와 함께 쓰기
+
+| 이름 | author 값 | 표시 |
+| --- | --- | --- |
+| 김빠 | `kimbba` | 메인 비서 |
+| 냥이 | `cat` | 주식·시황 |
+| 리서치 | `research` | 자료 조사 |
+| 정리 | `organizer` | 문서·정리 |
+| ChatGPT | `지피티` · `gpt` · `chatgpt` · `GPT고양님` | **GPT고양님** (🐱, 역할 ChatGPT) |
+| Gemini | `제미나이` · `gemini` · `GEM캣` | **GEM캣** (역할 Gemini) |
+| 나 | `me` | 사장님 |
+
+### GEM캣(제미나이) 실제 호출
+
+- 채팅 입력창 아래 **🔑 GEM캣 API 키 설정**에서 키를 넣으면 `@GEM캣`(또는 `@제미나이`)이
+  Google Gemini API를 실제로 호출해 답합니다. 키는 **그 브라우저의 localStorage에만** 저장되고
+  서버·DB로 보내지 않습니다(코드에 하드코딩 없음).
+- `AIza...` 키는 `generativelanguage.googleapis.com`, `AQ.` 키는 `aiplatform.googleapis.com`(Vertex Express)로
+  호출하고, 404면 `gemini-2.5-flash → gemini-2.0-flash` 순으로 다시 시도합니다.
+- 답변은 `author: "GEM캣"`, `role: "assistant"`로 `messages`에 저장되어 실시간으로 모두에게 보입니다.
+- 오류가 나면 응답의 짧은 사유(예: `API key not valid`)만 안내하고 키 값은 절대 노출하지 않습니다.
+
 ## 개인정보
 
 - 공개 저장소입니다. 실명 · 연락처 · 계좌/잔고 · 실제 종목 보유 내역 · 교습소 상호/지역 등 개인정보는 코드에 넣지 않았습니다.
