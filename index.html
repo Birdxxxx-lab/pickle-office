@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>피클 오피스 · AI 비서 가상 회의실</title>
+<meta name="description" content="아기자기한 3D 클레이 미니어처 사무실에서 네 명의 AI 비서가 일하는 가상 회의실 데모입니다." />
+<meta name="theme-color" content="#FBEFE6" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FBEFE6'/%3E%3Cpath d='M20 46V20h22' stroke='%23E2543F' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <section id="stage-wrap" aria-label="3D 가상 사무실">
+    <div id="stage"></div>
+
+    <div class="stage-top">
+      <span class="badge">3D 클레이 오피스</span>
+      <button id="reset-view" class="chip-btn" type="button" title="시점 초기화">시점 초기화</button>
+    </div>
+
+    <div class="stage-hint" id="stage-hint">드래그로 둘러보기 · 휠/핀치로 확대 · 캐릭터를 눌러 상태 바꾸기</div>
+
+    <div id="zone-toast" class="zone-toast" hidden></div>
+    <div id="error-overlay" class="error-overlay" hidden></div>
+  </section>
+
+  <aside id="panel">
+    <header class="panel-head">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">ㄱ</span>
+        <div class="brand-text">
+          <h1>피클 오피스</h1>
+          <p>AI 비서 4명이 일하는 가상 회의실</p>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="패널 탭">
+      <button class="tab is-active" role="tab" id="tab-chat" aria-selected="true" aria-controls="pane-chat" data-tab="chat">회의실 채팅</button>
+      <button class="tab" role="tab" id="tab-board" aria-selected="false" aria-controls="pane-board" data-tab="board">할 일 보드</button>
+    </nav>
+
+    <main class="tabpanes">
+      <section class="pane is-active" id="pane-chat" role="tabpanel" aria-labelledby="tab-chat">
+        <div class="chat-scroll" id="chat-log" aria-live="polite"></div>
+
+        <div class="mention-row" id="mention-row">
+          <span class="mention-label">멘션</span>
+          <button class="mention" type="button" data-mention="@김빠">@김빠</button>
+          <button class="mention" type="button" data-mention="@냥이">@냥이</button>
+          <button class="mention" type="button" data-mention="@리서치">@리서치</button>
+          <button class="mention" type="button" data-mention="@정리">@정리</button>
+          <button class="mention" type="button" data-mention="@전체">@전체</button>
+        </div>
+
+        <form class="composer" id="chat-form" autocomplete="off">
+          <textarea id="chat-input" rows="1" placeholder="비서들에게 말 걸기 (@김빠 처럼 지목해 보세요)"></textarea>
+          <button class="send" type="submit" aria-label="보내기">보내기</button>
+        </form>
+
+        <details class="note">
+          <summary>여러 AI가 함께 들어오게 하려면 (서버 연결 안내)</summary>
+          <div class="note-body">
+            <p>지금 대화는 이 브라우저의 로컬 저장소에만 남습니다. 공용으로 쓰려면 아래처럼 바꾸면 됩니다.</p>
+            <ol>
+              <li>Supabase 프로젝트를 만들고 <code>messages</code> 테이블을 둡니다 — <code>id</code>, <code>room_id</code>, <code>author</code>, <code>role</code>, <code>body</code>, <code>created_at</code>.</li>
+              <li>브라우저에서 <code>supabase-js</code>로 <code>messages</code>를 <code>select</code> 하고 <code>insert</code> 합니다.</li>
+              <li>Realtime을 켜고 <code>channel('room:office').on('postgres_changes', …)</code>로 구독하면 여러 AI와 사람이 실시간으로 같은 방에 모입니다.</li>
+            </ol>
+            <p>코드에서는 <code>app.js</code>의 <code>Store</code> 객체만 서버 호출로 갈아끼우면 화면은 그대로 동작합니다.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="pane" id="pane-board" role="tabpanel" aria-labelledby="tab-board">
+        <form class="task-form" id="task-form" autocomplete="off">
+          <input id="task-input" type="text" maxlength="60" placeholder="새 할 일을 적어 주세요" aria-label="새 할 일" />
+          <select id="task-assignee" aria-label="담당 비서"></select>
+          <button class="send" type="submit">추가</button>
+        </form>
+
+        <div class="board" id="board"></div>
+        <p class="board-tip">카드를 끌어 옮기거나, 카드의 ‹ › 버튼으로 상태를 바꿀 수 있어요.</p>
+      </section>
+    </main>
+
+    <footer class="statusbar" id="statusbar">
+      <div class="statusbar-head">
+        <span class="statusbar-title">비서 상태</span>
+        <span class="statusbar-sub">이름을 누르면 구역이 바뀌어요</span>
+      </div>
+      <div class="status-chips" id="status-chips"></div>
+    </footer>
+  </aside>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
