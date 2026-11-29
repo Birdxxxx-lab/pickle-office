@@ -2531,13 +2531,13 @@ function buildGeminiContents() {
 const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
 
 function geminiEndpoints(key, model) {
-  const q = encodeURIComponent(key);
-  const list = [];
-  /* AQ. = Vertex AI Express 키 → aiplatform 을 먼저, 안 되면 generativelanguage 도 시도 */
-  if (key.startsWith('AQ.')) {
-    list.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${q}`);
-  }
-  list.push(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${q}`);
+  const list = [
+    /* 1순위: AI Studio 표준 경로. 키는 URL 쿼리가 아니라 x-goog-api-key 헤더로 보냅니다.
+       (2026년 5월 이후 발급되는 AQ. 신형 키는 ?key= 쿼리로는 인증되지 않음) */
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+  ];
+  /* 2순위 폴백: AQ. 키가 Vertex AI Express 전용일 경우를 대비 */
+  list.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`);
   return list;
 }
 
@@ -2567,7 +2567,7 @@ async function callGemini(key, prompt) {
       try {
         res = await fetch(urls[u], {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body,
         });
       } catch (err) {
@@ -2610,15 +2610,15 @@ async function callGemini(key, prompt) {
 
 function geminiErrorText(err) {
   const status = err && err.status;
-  if (err && err.kind === 'cors') return '이 키로는 브라우저에서 Google API를 직접 부를 수 없어요(AQ. 키는 보안 정책상 막힘). aistudio.google.com/apikey 에서 AIza... 로 시작하는 키를 발급해 주세요.';
+  if (err && err.kind === 'cors') return 'GEM캣 서버에 닿지 못했어요(브라우저 네트워크·보안 정책으로 차단). 연결을 확인하고 잠시 뒤 다시 말 걸어 주세요.';
   if (status === 400 || status === 403) {
     const why = err && err.reason ? ` (${err.reason})` : '';
-    return `GEM캣 키가 거부됐어요${why}. aistudio.google.com/apikey 에서 발급한 AIza... 키인지, 키 사용 제한이 없는지 확인해 주세요.`;
+    return `GEM캣 키가 거부됐어요${why}. aistudio.google.com/apikey 에서 발급한 키(AQ. 또는 AIza)인지, 키 사용 제한이 없는지 확인해 주세요.`;
   }
   if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
   if (status === 404) return 'GEM캣 모델 경로를 찾지 못했어요(gemini-2.5-flash → 2.0-flash 순으로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.';
   const detail = err && err.message ? ` · ${err.message}` : '';
-  return `GEM캣 연결에 실패했어요${detail}. AI Studio(aistudio.google.com/apikey)에서 발급한 AIza... 키인지, 키 사용 제한이 없는지 확인해 주세요.`;
+  return `GEM캣 연결에 실패했어요${detail}. AI Studio(aistudio.google.com/apikey)에서 발급한 키(AQ. 또는 AIza)인지, 키 사용 제한이 없는지 확인해 주세요.`;
 }
 
 async function askGemini() {

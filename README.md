@@ -93,8 +93,10 @@ curl -X POST 'https://xzepagkouoskpxifnkvr.supabase.co/rest/v1/todos' \
 - 채팅 입력창 아래 **🔑 GEM캣 API 키 설정**에서 키를 넣으면 `@GEM캣`(또는 `@제미나이`)이
   Google Gemini API를 실제로 호출해 답합니다. 키는 **그 브라우저의 localStorage에만** 저장되고
   서버·DB로 보내지 않습니다(코드에 하드코딩 없음).
-- `AIza...` 키는 `generativelanguage.googleapis.com`, `AQ.` 키는 `aiplatform.googleapis.com`(Vertex Express)로
-  호출하고, 404면 `gemini-2.5-flash → gemini-2.0-flash` 순으로 다시 시도합니다.
+- `AIza...`(AI Studio) 키와 `AQ.`(신형) 키 모두 `generativelanguage.googleapis.com`을
+  `x-goog-api-key` HTTP 헤더로 호출합니다(URL `?key=` 쿼리는 쓰지 않습니다).
+  혹시 `AQ.` 키가 Vertex AI Express 전용이면 `aiplatform.googleapis.com/v1/publishers/google/models/...`로
+  한 번 더 시도하고, 404면 `gemini-2.5-flash → gemini-2.0-flash` 순으로 다시 시도합니다.
 - 답변은 `author: "GEM캣"`, `role: "assistant"`로 `messages`에 저장되어 실시간으로 모두에게 보입니다.
 - 오류가 나면 응답의 짧은 사유(예: `API key not valid`)만 안내하고 키 값은 절대 노출하지 않습니다.
 
