@@ -1386,7 +1386,7 @@ function buildThinkZone() {
   makeRoundRug(zone, 7.6, 7.4, 3.15, '#E8D6B4', '#8E5F49', '#7C3F3A');
 
   /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
-  const win = makeArchWindow(zone, 11.2, 9.72, { width: 2.7, sill: 0.92, height: 2.2, rotY: Math.PI, curtains: true, view: false });
+  const win = makeArchWindow(zone, 10.95, 9.42, { width: 3.0, sill: 0.86, height: 2.3, rotY: Math.PI, curtains: true, view: false });
   win.castShadow = false;
   const floorCushion = put(zone, Geo.ball(0.62, 22), matOf(C.mustard, { roughness: 0.95 }), 12.0, 0.24, 8.85);
   floorCushion.scale.set(1, 0.4, 1);
