@@ -2528,36 +2528,62 @@ function buildGeminiContents() {
   return contents;
 }
 
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+function geminiEndpoint(key, model) {
+  const q = encodeURIComponent(key);
+  /* AQ. = Vertex AI Express 키, AIza... = Google AI Studio 키 */
+  if (key.startsWith('AQ.')) {
+    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${q}`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${q}`;
+}
+
 async function callGemini(key, prompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
   const contents = buildGeminiContents();
   if (!contents.length) contents.push({ role: 'user', parts: [{ text: prompt }] });
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
-      contents,
-      generationConfig: { temperature: 0.85, maxOutputTokens: 400, topP: 0.95 },
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
+    contents,
+    generationConfig: { temperature: 0.85, maxOutputTokens: 400, topP: 0.95 },
   });
-  if (!res.ok) {
-    const err = new Error(`HTTP ${res.status}`);
-    err.status = res.status;
-    throw err;
+
+  let lastError = null;
+  for (let i = 0; i < GEMINI_MODELS.length; i += 1) {
+    const model = GEMINI_MODELS[i];
+    const res = await fetch(geminiEndpoint(key, model), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    if (res.status === 404) {
+      /* 모델 경로가 없으면 다음 모델로 한 번 더 시도 */
+      lastError = new Error(`HTTP 404 (${model})`);
+      lastError.status = 404;
+      continue;
+    }
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    const json = await res.json();
+    const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+    const text = parts.map((part) => part.text || '').join('').trim();
+    if (!text) {
+      lastError = new Error('빈 응답');
+      continue;
+    }
+    return text;
   }
-  const json = await res.json();
-  const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
-  const text = parts.map((part) => part.text || '').join('').trim();
-  if (!text) throw new Error('빈 응답');
-  return text;
+  throw lastError || new Error('응답 없음');
 }
 
 function geminiErrorText(err) {
   const status = err && err.status;
-  if (status === 400 || status === 403) return 'GEM캣 키가 이 API에서 거부됐어요. aistudio.google.com/apikey 에서 발급한 AIza... 키인지 확인해 주세요. (AQ. 키는 Vertex AI용이라 여기서는 동작하지 않습니다)';
+  if (status === 400 || status === 403) return 'GEM캣 키가 거부됐어요. aistudio.google.com/apikey 에서 발급한 키인지, 키에 사용 제한이 없는지 확인해 주세요.';
   if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
-  if (status === 404) return 'GEM캣 모델을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  if (status === 404) return 'GEM캣 모델 경로를 찾지 못했어요(gemini-2.5-flash → 2.0-flash 순으로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.';
   return 'GEM캣 연결에 실패했어요. 키와 네트워크를 확인한 뒤 다시 시도해 주세요.';
 }
 
