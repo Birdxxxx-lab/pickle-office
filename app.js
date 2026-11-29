@@ -222,8 +222,7 @@ const isSmall = Math.min(window.innerWidth, window.innerHeight) < 720;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.8 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 stageEl.appendChild(renderer.domElement);
 
@@ -233,13 +232,13 @@ scene.fog = new THREE.Fog(C.bg, 58, 100);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xD6BE9F, 0.78);
+const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xD6BE9F, 0.72);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFF0DF, 0.12);
+const ambient = new THREE.AmbientLight(0xFFF0DF, 0.16);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.45);
+const keyLight = new THREE.DirectionalLight(0xFFF4E2, 1.75);
 keyLight.position.set(13, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -254,11 +253,11 @@ keyLight.shadow.normalBias = 0.035;
 keyLight.shadow.radius = 3;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xCFE6F8, 0.5);
+const fillLight = new THREE.DirectionalLight(0xCFE6F8, 0.38);
 fillLight.position.set(-14, 9, -10);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xFFE2C2, 0.32);
+const rimLight = new THREE.DirectionalLight(0xFFE2C2, 0.24);
 rimLight.position.set(-6, 6, 16);
 scene.add(rimLight);
 
