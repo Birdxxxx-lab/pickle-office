@@ -1318,6 +1318,9 @@ function buildSearchZone() {
   makePlant(zone, 3.2, -8.3, 0.8);
   makePlant(zone, 8.0, -8.3, 0.8);
 
+  /* ㄴ자로 이어지는 낮은 서가 (모서리) */
+  makeLowShelf(zone, 8.9, -7.3, 2.4, 1.2, 0.5, Math.PI / 2);
+
   /* 공기청정기 · 스텝 스툴 */
   makeAirPurifier(zone, 11.6, -8.35, 0.12);
   makeStepStool(zone, 9.9, -6.6, -0.5);
@@ -1521,11 +1524,22 @@ function buildFillers() {
   makePlant(console2, 0.55, 0, 0.42);
   g.add(console2);
 
+  /* 오픈 열람 테이블 + 회색 의자 */
+  const openTable = makeTable(g, 4.6, 5.2, 1.9, 1.0, 1.06, 0.1);
+  makeChair(g, 4.6, 4.0, Math.PI + 0.1);
+  makeChair(g, 4.6, 6.4, 0.1);
+  makeOpenBook(openTable, -0.2, 1.12, 0, 0.2, 0.7, '#5FA8C9');
+  makeBookStack(openTable, 0.55, 1.12, 0.16, { count: 2, size: 0.55 });
+  makeDeskLamp(openTable, -0.68, 1.12, -0.25, { light: 0 });
+  makePlant(g, 6.2, 4.2, 0.85);
+
   makeBigPlant(g, -4.8, 3.4, 1.15);
   makePlant(g, -12.1, 10.2, 0.8);
   makePlant(g, 12.3, 10.5, 0.9);
   makeBookStack(g, -11.2, 0, -1.9, { count: 3, size: 0.9 });
   makeBookStack(g, 12.1, 0, 4.6, { count: 3, size: 0.85 });
+  makeBookStack(g, 3.3, 0, 8.5, { count: 3, size: 0.9 });
+  makeBookStack(g, 9.2, 0, 3.2, { count: 4, size: 0.95 });
 
   return g;
 }
