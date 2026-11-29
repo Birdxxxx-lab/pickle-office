@@ -223,7 +223,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.8 : 2)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 stageEl.appendChild(renderer.domElement);
 
@@ -233,13 +233,13 @@ scene.fog = new THREE.Fog(C.bg, 46, 82);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFF7EC, 0xE6D3C1, 1.35);
+const hemi = new THREE.HemisphereLight(0xFFF7EC, 0xE6D3C1, 1.2);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFF3E6, 0.32);
+const ambient = new THREE.AmbientLight(0xFFF3E6, 0.28);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFF2DF, 2.15);
+const keyLight = new THREE.DirectionalLight(0xFFF2DF, 1.95);
 keyLight.position.set(13, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -254,11 +254,11 @@ keyLight.shadow.normalBias = 0.035;
 keyLight.shadow.radius = 3;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xD8ECFA, 0.75);
+const fillLight = new THREE.DirectionalLight(0xD8ECFA, 0.6);
 fillLight.position.set(-14, 9, -10);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xFFE9D2, 0.45);
+const rimLight = new THREE.DirectionalLight(0xFFE9D2, 0.4);
 rimLight.position.set(-6, 6, 16);
 scene.add(rimLight);
 
@@ -365,7 +365,7 @@ function buildBase() {
   const labels = {
     working: [-7.0, -2.15],
     searching: [6.4, -1.75],
-    meeting: [0, 6.35],
+    meeting: [0, -0.1],
     resting: [-7.6, 5.55],
     thinking: [8.4, 5.3],
   };
@@ -1160,10 +1160,10 @@ function releaseSlots(key) {
 }
 
 const AGENTS = {
-  kimbba: { name: '김빠', role: '메인 비서', color: '#E2543F', initialChar: 'ㄱ', build: createKimbba },
-  cat: { name: '냥이', role: '주식·시황', color: '#D79A4B', initialChar: '냥', build: createNyang },
-  research: { name: '리서치', role: '자료 조사', color: '#3FA796', initialChar: 'R', build: createResearch },
-  organizer: { name: '정리', role: '문서·정리', color: '#D9A62E', initialChar: '정', build: createOrganizer },
+  kimbba: { key: 'kimbba', name: '김빠', role: '메인 비서', color: '#E2543F', initialChar: 'ㄱ', build: createKimbba },
+  cat: { key: 'cat', name: '냥이', role: '주식·시황', color: '#D79A4B', initialChar: '냥', build: createNyang },
+  research: { key: 'research', name: '리서치', role: '자료 조사', color: '#3FA796', initialChar: 'R', build: createResearch },
+  organizer: { key: 'organizer', name: '정리', role: '문서·정리', color: '#D9A62E', initialChar: '정', build: createOrganizer },
 };
 
 const assistants = {};
@@ -1209,12 +1209,14 @@ controls.zoomSpeed = 0.85;
 
 const CAM_BASE = new THREE.Vector3(19, 16.5, 23.5);
 
-function frameCamera(immediate = true) {
+function frameCamera(immediate = true, useBase = true) {
   const rect = stageEl.getBoundingClientRect();
   const aspect = Math.max(0.35, rect.width / Math.max(1, rect.height));
   const factor = Math.pow(Math.max(1, 1.12 / aspect), 0.62);
   const dist = CAM_BASE.length() * Math.min(1.8, factor);
-  const dir = CAM_BASE.clone().normalize();
+  const dir = (useBase || camera.position.lengthSq() < 1)
+    ? CAM_BASE.clone().normalize()
+    : camera.position.clone().sub(controls.target).normalize();
   const target = new THREE.Vector3(0, 1.55, 0.4);
   const pos = target.clone().addScaledVector(dir, dist);
   camera.position.copy(pos);
@@ -1230,7 +1232,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  frameCamera(false);
+  frameCamera(false, false);
 }
 
 /* ----------------------------------------------------------
@@ -1706,7 +1708,7 @@ taskForm.addEventListener('submit', (e) => {
   boardEl.scrollTop = 0;
 });
 
-document.getElementById('reset-view').addEventListener('click', () => frameCamera(true));
+document.getElementById('reset-view').addEventListener('click', () => frameCamera(true, true));
 
 /* 3D 캐릭터 클릭 */
 const raycaster = new THREE.Raycaster();
@@ -1789,7 +1791,7 @@ renderChat();
 renderBoard();
 renderStatus();
 resize();
-frameCamera(false);
+frameCamera(false, true);
 
 window.__pickleOffice = { ready: false, errors: errorLines, counts: { assistants: assistantOrder.length } };
 renderer.setAnimationLoop(tick);
