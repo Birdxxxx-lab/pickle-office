@@ -357,10 +357,10 @@ scene.fog = new THREE.Fog(C.bgEdge, 64, 118);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFEDD6, 0x6B4A32, 0.82);
+const hemi = new THREE.HemisphereLight(0xFFEDD6, 0x6B4A32, 0.9);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFE6C6, 0.32);
+const ambient = new THREE.AmbientLight(0xFFE6C6, 0.36);
 scene.add(ambient);
 
 const keyLight = new THREE.DirectionalLight(0xFFE9C6, 1.9);
@@ -852,6 +852,8 @@ function makeArchWindow(parent, x, z, opts = {}) {
     emissiveIntensity: 0.62,
     roughness: 0.42,
     side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.92,
   });
   const rectGlass = put(g, Geo.plane(width - 0.22, rectH), glassMat, 0, sill + rectH / 2, 0.015);
   rectGlass.castShadow = false;
@@ -875,12 +877,14 @@ function makeArchWindow(parent, x, z, opts = {}) {
   /* 창틀 */
   put(g, Geo.rb(0.17, rectH + 0.1, 0.22, 0.05), frame, -r, sill + rectH / 2, 0.04);
   put(g, Geo.rb(0.17, rectH + 0.1, 0.22, 0.05), frame, r, sill + rectH / 2, 0.04);
-  put(g, Geo.torus(r, 0.095, Math.PI, 32), frame, 0, sill + rectH, 0.04);
+  put(g, Geo.torus(r, 0.075, Math.PI, 32), frame, 0, sill + rectH, 0.04);
   put(g, Geo.rb(width + 0.5, 0.18, 0.46, 0.06), trim, 0, sill - 0.04, 0.08);
-  put(g, Geo.rb(width + 0.34, 0.12, 0.26, 0.05), trim, 0, sill + rectH + r + 0.02, 0.04);
   if (mullions) {
-    put(g, Geo.rb(0.06, rectH + r * 0.7, 0.09, 0.02), frame, 0, sill + rectH * 0.55, 0.075);
-    put(g, Geo.rb(width - 0.26, 0.055, 0.09, 0.02), frame, 0, sill + rectH * 0.5, 0.075);
+    [1, -1].forEach((side) => {
+      put(g, Geo.rb(0.055, rectH + r * 0.62, 0.07, 0.02), frame, 0, sill + rectH * 0.5, 0.05 * side);
+      put(g, Geo.rb(width - 0.3, 0.05, 0.07, 0.02), frame, 0, sill + rectH * 0.52, 0.05 * side);
+      put(g, Geo.torus(r * 0.5, 0.045, Math.PI, 20), frame, 0, sill + rectH - r * 0.02, 0.05 * side);
+    });
   }
   if (curtains) {
     const curtain = matOf('#C08E5E', { roughness: 0.95 });
@@ -1375,13 +1379,11 @@ function buildThinkZone() {
   makeRoundRug(zone, 7.6, 7.4, 3.15, '#E8D6B4', '#8E5F49', '#7C3F3A');
 
   /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
-  const win = makeArchWindow(zone, 11.15, 9.5, { width: 2.8, sill: 0.55, height: 2.35, rotY: Math.PI, curtains: true, view: false });
+  const win = makeArchWindow(zone, 11.2, 9.72, { width: 2.7, sill: 0.5, height: 2.25, rotY: Math.PI, curtains: true, view: false });
   win.castShadow = false;
-  put(zone, Geo.rb(1.9, 0.15, 0.84, 0.06), matOf(C.oak, { roughness: 0.8 }), 11.15, 0.72, 9.04);
-  put(zone, Geo.rb(0.15, 0.7, 0.74, 0.04), matOf(C.walnut, { roughness: 0.85 }), 10.35, 0.35, 9.04);
-  put(zone, Geo.rb(0.15, 0.7, 0.74, 0.04), matOf(C.walnut, { roughness: 0.85 }), 11.95, 0.35, 9.04);
-  put(zone, Geo.rb(0.46, 0.11, 0.64, 0.07), matOf(C.burgundySoft, { roughness: 0.95 }), 11.6, 0.85, 9.04);
-  makeBookStack(zone, 10.55, 0.82, 8.98, { count: 2, size: 0.6 });
+  const floorCushion = put(zone, Geo.ball(0.62, 22), matOf(C.mustard, { roughness: 0.95 }), 12.0, 0.24, 8.85);
+  floorCushion.scale.set(1, 0.4, 1);
+  makeBookStack(zone, 10.0, 0, 9.15, { count: 3, size: 0.7 });
 
   /* 암체어 · 빈백 */
   makeArmchair(zone, 8.85, 8.15, 1.0, C.burgundy);
@@ -1916,7 +1918,7 @@ buildFillers();
 buildClouds();
 buildParticles();
 
-const initialStates = { kimbba: 'meeting', cat: 'working', research: 'searching', organizer: 'working' };
+const initialStates = { kimbba: 'meeting', cat: 'thinking', research: 'searching', organizer: 'working' };
 assistantOrder.forEach((key) => {
   const def = AGENTS[key];
   const a = new Assistant(def);
