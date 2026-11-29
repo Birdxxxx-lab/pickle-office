@@ -37,8 +37,8 @@ window.addEventListener('unhandledrejection', (e) => reportError((e.reason && e.
 ---------------------------------------------------------- */
 const C = {
   bg: '#F4DDC8',
-  slab: '#DCBB9A',
-  floor: '#F1DBC2',
+  slab: '#E2C5A6',
+  floor: '#F6E7D5',
   rim: '#D2AF8A',
   cream: '#FFF4E7',
   white: '#FFFDF9',
@@ -770,6 +770,57 @@ function buildThinkZone() {
   return zone;
 }
 
+/* --- 빈 바닥 채우는 소품(독서 코너 · 수납장 · 화분) --- */
+function buildFillers() {
+  const g = new THREE.Group();
+  world.add(g);
+
+  /* 작은 독서 코너 */
+  const rug = new THREE.Mesh(
+    Geo.circle(1.55, 40),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#F5D6C1'), roughness: 0.98 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(-2.4, 0.026, 7.6);
+  rug.receiveShadow = true;
+  g.add(rug);
+
+  const tbl = new THREE.Group();
+  tbl.position.set(-2.4, 0, 7.6);
+  put(tbl, Geo.cyl(0.62, 0.62, 0.12, 28), stdMat('#EFC9A4', { roughness: 0.8 }), 0, 0.66, 0);
+  put(tbl, Geo.cyl(0.14, 0.18, 0.6, 16), stdMat('#E0C3A2'), 0, 0.33, 0);
+  put(tbl, Geo.cyl(0.4, 0.42, 0.08, 20), stdMat('#E0C3A2'), 0, 0.06, 0);
+  makeMug(tbl, -0.18, 0.82, 0.22, '#A9D8C8');
+  makeBook(tbl, 0.1, 0.76, -0.14, 0.34, 0.05, 0.26, '#C9B6EE', 0.4);
+  const smallPlant = makePlant(tbl, 0.26, -0.02, 0.34, '#E8B79B');
+  smallPlant.position.set(0.26, 0.72, -0.02);
+  g.add(tbl);
+
+  [[-3.7, 7.9, '#E6D6F2'], [-1.2, 7.0, '#F7E2C2'], [-3.0, 6.5, '#CFE7DA']].forEach(([x, z, color]) => {
+    const cushion = put(g, Geo.ball(0.58, 22), stdMat(color, { roughness: 0.92 }), x, 0.22, z);
+    cushion.scale.set(1, 0.42, 1);
+  });
+
+  makePlant(g, 4.6, 3.3, 1.25, '#E8B79B');
+  makePlant(g, -11.3, 2.4, 1.05, '#DCC3E8');
+
+  /* 낮은 수납장 */
+  const cab = new THREE.Group();
+  cab.position.set(10.3, 0, 2.0);
+  cab.rotation.y = -0.35;
+  put(cab, Geo.rb(2.2, 0.92, 0.8, 0.1), stdMat('#E8CDB2', { roughness: 0.9 }), 0, 0.46, 0);
+  put(cab, Geo.rb(2.26, 0.07, 0.86, 0.02), stdMat('#DCBB9A'), 0, 0.92, 0);
+  [-0.5, 0.5].forEach((x) => {
+    put(cab, Geo.rb(0.92, 0.62, 0.04, 0.02), stdMat('#F3DDC7'), x, 0.46, 0.41);
+    put(cab, Geo.ball(0.05, 10), stdMat('#C9A57F'), x + 0.16, 0.46, 0.44);
+  });
+  const cabPlant = makePlant(cab, 0.7, -0.1, 0.4, '#E8B79B');
+  cabPlant.position.set(0.68, 0.9, -0.12);
+  g.add(cab);
+
+  return g;
+}
+
 /* --- 높은 하늘 소품(구름) --- */
 const clouds = [];
 function buildClouds() {
@@ -807,7 +858,7 @@ function buildParticles() {
     map: tex,
     transparent: true,
     depthWrite: false,
-    opacity: 0.5,
+    opacity: 0.38,
     sizeAttenuation: true,
     blending: THREE.AdditiveBlending,
   });
@@ -1186,6 +1237,7 @@ buildSearchZone();
 buildMeetingZone();
 buildLounge();
 buildThinkZone();
+buildFillers();
 buildClouds();
 buildParticles();
 
