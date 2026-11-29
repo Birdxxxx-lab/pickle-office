@@ -280,15 +280,15 @@ function softDiscTexture(inner = 'rgba(255,255,255,0.9)', outer = 'rgba(255,255,
 /* 테라조 바닥 — 밝은 회색 바탕에 흰·크림·회색 부스러기 */
 function terrazzoTexture() {
   const tex = makeCanvasTexture(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#E3E0D9';
+    ctx.fillStyle = '#E4E2DC';
     ctx.fillRect(0, 0, w, h);
     const flecks = [
-      ['#FFFFFF', 3.4, 90],
-      ['#F7F2E6', 2.6, 60],
-      ['#D9D5CD', 2.2, 55],
-      ['#C3BFB6', 1.8, 40],
-      ['#E2DACC', 2.0, 45],
-      ['#B4B0A7', 1.4, 26],
+      ['#FFFFFF', 3.6, 110],
+      ['#FBF7EE', 2.8, 70],
+      ['#CFCBC2', 2.4, 70],
+      ['#B7B2A9', 1.8, 46],
+      ['#DCD5C6', 2.2, 54],
+      ['#A9A49B', 1.5, 30],
     ];
     flecks.forEach(([color, r, count]) => {
       ctx.fillStyle = color;
