@@ -36,24 +36,24 @@ window.addEventListener('unhandledrejection', (e) => reportError((e.reason && e.
    1. 팔레트 · 지오메트리 헬퍼
 ---------------------------------------------------------- */
 const C = {
-  bg: '#FBEFE6',
-  slab: '#F0DBC6',
-  floor: '#FCF2E8',
-  rim: '#EBD5BF',
-  cream: '#FFF7EE',
+  bg: '#F7E3D2',
+  slab: '#E9CFB4',
+  floor: '#F8E7D6',
+  rim: '#E2C6AA',
+  cream: '#FFF4E7',
   white: '#FFFDF9',
   wood: '#F3C9AE',
   woodDeep: '#E3AE8B',
-  desk: '#F7D2B8',
-  leg: '#FBEBDA',
+  desk: '#F2BD97',
+  leg: '#F8E4CE',
   ink: '#5C4A44',
-  mint: '#BFE3D7',
+  mint: '#A9DCCB',
   mintSoft: '#DCF2EA',
-  blue: '#CFE2F5',
-  sky: '#CFE8F7',
-  lilac: '#D9CBF1',
+  blue: '#B7D5F0',
+  sky: '#B4DCF5',
+  lilac: '#C9B6EE',
   lemon: '#FBE28F',
-  sage: '#A9C7A6',
+  sage: '#93BE90',
   red: '#E2543F',
   rose: '#F6B3AC',
   blush: '#F79E93',
@@ -223,23 +223,23 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.8 : 2)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.02;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 stageEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(C.bg);
-scene.fog = new THREE.Fog(C.bg, 46, 82);
+scene.fog = new THREE.Fog(C.bg, 58, 100);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFF7EC, 0xE6D3C1, 1.2);
+const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xDCC6AE, 1.0);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFF3E6, 0.28);
+const ambient = new THREE.AmbientLight(0xFFF0DF, 0.18);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFF2DF, 1.95);
+const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.05);
 keyLight.position.set(13, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -254,11 +254,11 @@ keyLight.shadow.normalBias = 0.035;
 keyLight.shadow.radius = 3;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xD8ECFA, 0.6);
+const fillLight = new THREE.DirectionalLight(0xCFE6F8, 0.5);
 fillLight.position.set(-14, 9, -10);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xFFE9D2, 0.4);
+const rimLight = new THREE.DirectionalLight(0xFFE2C2, 0.32);
 rimLight.position.set(-6, 6, 16);
 scene.add(rimLight);
 
@@ -413,12 +413,12 @@ function buildDesk(parent, x, z) {
   [[-1.06, -0.5], [1.06, -0.5], [-1.06, 0.5], [1.06, 0.5]].forEach(([lx, lz]) => {
     put(desk, Geo.cyl(0.065, 0.075, 1.4, 14), legMat, lx, 0.7, lz);
   });
-  put(desk, Geo.rb(2.0, 0.34, 0.9, 0.08), stdMat('#FBE3D1', { roughness: 0.9 }), 0, 1.16, -0.1);
+  put(desk, Geo.rb(2.0, 0.34, 0.9, 0.08), stdMat('#F7DCC4', { roughness: 0.9 }), 0, 1.16, -0.1);
 
   /* 모니터 */
   put(desk, Geo.cyl(0.055, 0.085, 0.26, 14), stdMat('#EBD3C0'), 0, 1.6, -0.3);
   put(desk, Geo.rb(0.52, 0.06, 0.3, 0.03), stdMat('#EBD3C0'), 0, 1.49, -0.3);
-  put(desk, Geo.rb(0.98, 0.6, 0.075, 0.05), stdMat('#E6EEF7', { roughness: 0.5 }), 0, 1.98, -0.28, -0.07);
+  put(desk, Geo.rb(0.98, 0.6, 0.075, 0.05), stdMat('#D9E6F4', { roughness: 0.5 }), 0, 1.98, -0.28, -0.07);
   const screen = put(
     desk,
     Geo.plane(0.86, 0.5),
@@ -439,7 +439,7 @@ function buildDesk(parent, x, z) {
   put(desk, Geo.cyl(0.05, 0.05, 0.1, 12), stdMat('#F6D06E'), 0.95, 1.53, -0.1);
 
   /* 작은 스툴(책상 아래) */
-  put(desk, Geo.cyl(0.34, 0.3, 0.14, 18), stdMat('#DCE9F5', { roughness: 0.8 }), 0, 0.42, 0.92);
+  put(desk, Geo.cyl(0.34, 0.3, 0.14, 18), stdMat('#C6DCF0', { roughness: 0.8 }), 0, 0.42, 0.92);
   put(desk, Geo.cyl(0.1, 0.1, 0.36, 12), stdMat('#E7D4C3'), 0, 0.2, 0.92);
   put(desk, Geo.cyl(0.26, 0.28, 0.06, 18), stdMat('#E7D4C3'), 0, 0.04, 0.92);
 
@@ -454,7 +454,7 @@ function buildWorkZone() {
   /* 구역 러그 */
   const rug = new THREE.Mesh(
     Geo.rb(9.4, 0.045, 3.9, 0.9),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#F8E7D6'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#F3DCC3'), roughness: 0.98 })
   );
   rug.position.set(-7.0, 0.028, -4.6);
   rug.receiveShadow = true;
@@ -492,7 +492,7 @@ function buildSearchZone() {
 
   const rug = new THREE.Mesh(
     Geo.rb(8.6, 0.045, 4.6, 0.9),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#E4F3EE'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#D3EDE4'), roughness: 0.98 })
   );
   rug.position.set(6.4, 0.028, -4.5);
   rug.receiveShadow = true;
@@ -501,9 +501,9 @@ function buildSearchZone() {
   /* 책장 */
   const shelf = new THREE.Group();
   shelf.position.set(6.4, 0, -6.9);
-  const frameMat = stdMat('#E7CFB7', { roughness: 0.9 });
-  put(shelf, Geo.rb(4.6, 3.05, 0.55, 0.1), stdMat('#EFDCC9'), 0, 1.52, 0);
-  put(shelf, Geo.rb(4.3, 2.85, 0.2, 0.06), stdMat('#E3C7AC'), 0, 1.52, 0.19);
+  const frameMat = stdMat('#DFC3A4', { roughness: 0.9 });
+  put(shelf, Geo.rb(4.6, 3.05, 0.55, 0.1), stdMat('#E8CDB2'), 0, 1.52, 0);
+  put(shelf, Geo.rb(4.3, 2.85, 0.2, 0.06), stdMat('#D8B895'), 0, 1.52, 0.19);
   [0.1, 1.02, 1.94, 2.86].forEach((y) => {
     put(shelf, Geo.rb(4.6, 0.11, 0.6, 0.04), frameMat, 0, y, 0.02);
   });
@@ -523,8 +523,8 @@ function buildSearchZone() {
   /* 자료대(카운터) */
   const counter = new THREE.Group();
   counter.position.set(3.2, 0, -4.3);
-  put(counter, Geo.rb(2.7, 0.14, 1.2, 0.06), stdMat('#F7D2B8', { roughness: 0.85 }), 0, 1.3, 0);
-  put(counter, Geo.rb(2.5, 0.92, 1.0, 0.1), stdMat('#FAE3D2'), 0, 0.62, 0);
+  put(counter, Geo.rb(2.7, 0.14, 1.2, 0.06), stdMat('#F2BE99', { roughness: 0.85 }), 0, 1.3, 0);
+  put(counter, Geo.rb(2.5, 0.92, 1.0, 0.1), stdMat('#F5D9C0'), 0, 0.62, 0);
   put(counter, Geo.rb(2.56, 0.05, 1.06, 0.02), stdMat('#E9C3A8'), 0, 1.11, 0);
   /* 서류 더미 */
   [0, 1, 2].forEach((i) => {
@@ -546,7 +546,7 @@ function buildSearchZone() {
   /* 낮은 책상 + 노트북 */
   const sideDesk = new THREE.Group();
   sideDesk.position.set(9.4, 0, -5.6);
-  put(sideDesk, Geo.rb(1.9, 0.12, 1.0, 0.06), stdMat('#F7D2B8'), 0, 1.1, 0);
+  put(sideDesk, Geo.rb(1.9, 0.12, 1.0, 0.06), stdMat('#F2BE99'), 0, 1.1, 0);
   put(sideDesk, Geo.cyl(0.06, 0.07, 1.05, 12), stdMat(C.leg), -0.8, 0.53, -0.38);
   put(sideDesk, Geo.cyl(0.06, 0.07, 1.05, 12), stdMat(C.leg), 0.8, 0.53, -0.38);
   put(sideDesk, Geo.cyl(0.06, 0.07, 1.05, 12), stdMat(C.leg), -0.8, 0.53, 0.38);
@@ -560,9 +560,9 @@ function buildSearchZone() {
   wb.position.set(11.3, 0, -2.6);
   wb.rotation.y = -Math.PI / 2;
   put(wb, Geo.rb(2.9, 1.75, 0.1, 0.06), stdMat('#FFFDF8', { roughness: 0.55 }), 0, 1.85, 0);
-  put(wb, Geo.rb(3.0, 0.09, 0.16, 0.04), stdMat('#C9E5DC'), 0, 2.77, 0);
-  put(wb, Geo.cyl(0.055, 0.055, 1.0, 12), stdMat('#C9E5DC'), -1.1, 0.98, 0);
-  put(wb, Geo.cyl(0.055, 0.055, 1.0, 12), stdMat('#C9E5DC'), 1.1, 0.98, 0);
+  put(wb, Geo.rb(3.0, 0.09, 0.16, 0.04), stdMat('#A9DCCB'), 0, 2.77, 0);
+  put(wb, Geo.cyl(0.055, 0.055, 1.0, 12), stdMat('#A9DCCB'), -1.1, 0.98, 0);
+  put(wb, Geo.cyl(0.055, 0.055, 1.0, 12), stdMat('#A9DCCB'), 1.1, 0.98, 0);
   [['#8FD3C0', -0.7, 2.3, 1.1], ['#F2A9A0', 0.55, 2.2, 0.7], ['#F6D48F', -0.3, 2.0, 0.5], ['#C5B8E8', 0.5, 1.9, 0.6]].forEach(([color, bx, by, bw]) => {
     put(wb, Geo.rb(bw, 0.1, 0.025, 0.01), stdMat(color), bx, by, 0.06);
   });
@@ -581,7 +581,7 @@ function buildMeetingZone() {
 
   const rug = new THREE.Mesh(
     Geo.circle(3.9, 56),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#F4E8F7'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#EBDCF3'), roughness: 0.98 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(MEETING_CENTER[0], 0.026, MEETING_CENTER[1]);
@@ -590,7 +590,7 @@ function buildMeetingZone() {
 
   const table = new THREE.Group();
   table.position.set(MEETING_CENTER[0], 0, MEETING_CENTER[1]);
-  put(table, Geo.cyl(2.1, 2.1, 0.17, 48), stdMat('#F8D9B3', { roughness: 0.78 }), 0, 1.3, 0);
+  put(table, Geo.cyl(2.1, 2.1, 0.17, 48), stdMat('#F4C89C', { roughness: 0.78 }), 0, 1.3, 0);
   put(table, Geo.cyl(2.14, 2.1, 0.06, 48), stdMat('#EFC79C'), 0, 1.2, 0);
   put(table, Geo.cyl(0.34, 0.42, 1.12, 24), stdMat('#EFC79C'), 0, 0.66, 0);
   put(table, Geo.cyl(0.9, 0.95, 0.12, 32), stdMat('#EFC79C'), 0, 0.08, 0);
@@ -611,7 +611,7 @@ function buildMeetingZone() {
     const a = (-90 + 36 + i * 72) * (Math.PI / 180);
     const sx = Math.cos(a) * 3.45;
     const sz = Math.sin(a) * 3.45;
-    put(table, Geo.cyl(0.44, 0.4, 0.2, 22), stdMat('#DCE9F8', { roughness: 0.8 }), sx, 0.66, sz);
+    put(table, Geo.cyl(0.44, 0.4, 0.2, 22), stdMat('#C6DCF0', { roughness: 0.8 }), sx, 0.66, sz);
     put(table, Geo.cyl(0.09, 0.09, 0.5, 12), stdMat('#E7D4C3'), sx, 0.3, sz);
     put(table, Geo.cyl(0.3, 0.32, 0.06, 18), stdMat('#E7D4C3'), sx, 0.05, sz);
   }
@@ -638,7 +638,7 @@ function buildLounge() {
 
   const rug = new THREE.Mesh(
     Geo.rb(5.8, 0.05, 4.0, 0.7),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#E7F2E6'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#DCEEE0'), roughness: 0.98 })
   );
   rug.position.set(-7.6, 0.028, 7.6);
   rug.receiveShadow = true;
@@ -653,8 +653,8 @@ function buildLounge() {
   put(sofa, Geo.rb(3.5, 0.95, 0.45, 0.24), sofaMat, 0, 1.12, -0.56);
   put(sofa, Geo.rb(0.46, 0.82, 1.55, 0.22), sofaMat, -1.72, 0.88, 0);
   put(sofa, Geo.rb(0.46, 0.82, 1.55, 0.22), sofaMat, 1.72, 0.88, 0);
-  put(sofa, Geo.rb(1.5, 0.24, 1.2, 0.12), stdMat('#D9EFE2'), -0.76, 0.86, 0.12);
-  put(sofa, Geo.rb(1.5, 0.24, 1.2, 0.12), stdMat('#D9EFE2'), 0.76, 0.86, 0.12);
+  put(sofa, Geo.rb(1.5, 0.24, 1.2, 0.12), stdMat('#C4E6D4'), -0.76, 0.86, 0.12);
+  put(sofa, Geo.rb(1.5, 0.24, 1.2, 0.12), stdMat('#C4E6D4'), 0.76, 0.86, 0.12);
   put(sofa, Geo.rb(0.5, 0.42, 0.16, 0.14), stdMat('#F6C6B8'), -1.2, 1.18, -0.3, -0.25, 0.1);
   put(sofa, Geo.rb(0.44, 0.4, 0.16, 0.12), stdMat('#D9CBF1'), 1.05, 1.16, -0.3, -0.2, -0.12);
   zone.add(sofa);
@@ -680,8 +680,8 @@ function buildLounge() {
   /* 작은 선반 + 화분 */
   const shelf = new THREE.Group();
   shelf.position.set(-11.9, 0, 8.4);
-  put(shelf, Geo.rb(1.2, 1.5, 0.5, 0.08), stdMat('#EFDCC9'), 0, 0.78, 0);
-  put(shelf, Geo.rb(1.1, 0.08, 0.46, 0.03), stdMat('#E3C7AC'), 0, 1.5, 0);
+  put(shelf, Geo.rb(1.2, 1.5, 0.5, 0.08), stdMat('#E8CDB2'), 0, 0.78, 0);
+  put(shelf, Geo.rb(1.1, 0.08, 0.46, 0.03), stdMat('#D8B895'), 0, 1.5, 0);
   makeBook(shelf, -0.2, 1.0, 0.05, 0.5, 0.06, 0.34, '#F2A9A0');
   makeBook(shelf, -0.2, 1.08, 0.02, 0.46, 0.06, 0.32, '#9BC8E8', 0.1);
   zone.add(shelf);
@@ -710,7 +710,7 @@ function buildThinkZone() {
 
   const rug = new THREE.Mesh(
     Geo.circle(3.1, 48),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color('#E5F0FA'), roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#D8E9F7'), roughness: 0.98 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(7.6, 0.026, 7.4);
@@ -722,22 +722,29 @@ function buildThinkZone() {
   win.position.set(7.2, 0, 9.35);
   win.rotation.y = Math.PI;
   const frameMat = stdMat('#FFF6EA', { roughness: 0.8 });
-  put(win, Geo.rb(3.1, 2.7, 0.18, 0.1), frameMat, 0, 2.2, 0);
-  const sky = put(
-    win,
-    Geo.rb(2.62, 2.28, 0.1, 0.08),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(C.sky), emissive: new THREE.Color('#BFE2F7'), emissiveIntensity: 0.42, roughness: 0.4 }),
-    0, 2.2, 0.1
-  );
+  put(win, Geo.rb(3.1, 2.7, 0.3, 0.1), frameMat, 0, 2.2, 0);
+  const skyMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(C.sky),
+    emissive: new THREE.Color('#9FD4F2'),
+    emissiveIntensity: 0.55,
+    roughness: 0.35,
+  });
+  const sky = put(win, Geo.rb(2.7, 2.34, 0.36, 0.08), skyMat, 0, 2.2, 0);
   sky.castShadow = false;
-  /* 구름 · 해 */
-  put(win, Geo.ball(0.3, 18), stdMat('#FFFFFF', { roughness: 1 }), -0.5, 2.65, 0.18);
-  put(win, Geo.ball(0.22, 16), stdMat('#FFFFFF', { roughness: 1 }), -0.2, 2.75, 0.18);
-  put(win, Geo.ball(0.18, 14), stdMat('#FFFFFF', { roughness: 1 }), -0.78, 2.78, 0.18);
-  put(win, Geo.ball(0.2, 16), new THREE.MeshStandardMaterial({ color: new THREE.Color('#FFE7A8'), emissive: new THREE.Color('#FFDD96'), emissiveIntensity: 0.7 }), 0.78, 1.75, 0.18);
-  /* 창틀 격자 */
-  put(win, Geo.rb(0.09, 2.3, 0.14, 0.03), frameMat, 0, 2.2, 0.16);
-  put(win, Geo.rb(2.62, 0.09, 0.14, 0.03), frameMat, 0, 2.2, 0.16);
+
+  /* 창문 안쪽 풍경 — 양면에 그려 어느 쪽에서 봐도 하늘이 보이게 */
+  const cloudMat = stdMat('#FFFFFF', { roughness: 1 });
+  const sunMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FFE7A8'), emissive: new THREE.Color('#FFD98A'), emissiveIntensity: 0.85, roughness: 0.6 });
+  [0.21, -0.21].forEach((zz, i) => {
+    const flip = i === 0 ? 1 : -1;
+    put(win, Geo.ball(0.3, 18), cloudMat, -0.55 * flip, 2.68, zz);
+    put(win, Geo.ball(0.22, 16), cloudMat, -0.25 * flip, 2.78, zz);
+    put(win, Geo.ball(0.17, 14), cloudMat, -0.82 * flip, 2.8, zz);
+    put(win, Geo.ball(0.2, 16), sunMat, 0.8 * flip, 1.72, zz);
+    /* 창틀 격자 */
+    put(win, Geo.rb(0.09, 2.34, 0.1, 0.03), frameMat, 0, 2.2, zz);
+    put(win, Geo.rb(2.7, 0.09, 0.1, 0.03), frameMat, 0, 2.2, zz);
+  });
   /* 커튼 */
   put(win, Geo.rb(0.44, 2.5, 0.26, 0.16), stdMat('#F9D9CF', { roughness: 0.95 }), -1.5, 2.2, 0.16);
   put(win, Geo.rb(0.44, 2.5, 0.26, 0.16), stdMat('#F9D9CF', { roughness: 0.95 }), 1.5, 2.2, 0.16);
@@ -745,7 +752,7 @@ function buildThinkZone() {
   zone.add(win);
 
   /* 빈백 */
-  const bean = put(zone, Geo.ball(1.0, 26), stdMat('#D9C7F1', { roughness: 0.95 }), 5.5, 0.5, 6.9);
+  const bean = put(zone, Geo.ball(1.0, 26), stdMat('#C6B0EA', { roughness: 0.95 }), 5.5, 0.5, 6.9);
   bean.scale.set(1, 0.55, 1);
 
   /* 큰 화분 */
@@ -1034,6 +1041,7 @@ class Assistant {
     this.card = built.card || null;
     this.height = built.height || 2.4;
 
+    this.vis.scale.setScalar(1.1);
     this.node = new THREE.Group();
     this.node.add(this.vis);
     this.node.userData.agentKey = this.key;
@@ -1198,8 +1206,8 @@ assistantOrder.forEach((key) => {
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.075;
-controls.minDistance = 14;
-controls.maxDistance = 54;
+controls.minDistance = 16;
+controls.maxDistance = 96;
 controls.minPolarAngle = 0.28;
 controls.maxPolarAngle = Math.PI * 0.455;
 controls.target.set(0, 1.55, 0.4);
@@ -1209,18 +1217,49 @@ controls.zoomSpeed = 0.85;
 
 const CAM_BASE = new THREE.Vector3(19, 16.5, 23.5);
 
+/* 방 전체가 화면에 들어오도록 거리 계산 */
+const ROOM_CORNERS = (() => {
+  const xs = [-13.4, 13.4];
+  const ys = [-1.4, 5.2];
+  const zs = [-10.4, 10.4];
+  const pts = [];
+  xs.forEach((x) => ys.forEach((y) => zs.forEach((z) => pts.push(new THREE.Vector3(x, y, z)))));
+  return pts;
+})();
+const VIEW_TARGET = new THREE.Vector3(0, 1.1, 0.3);
+
 function frameCamera(immediate = true, useBase = true) {
   const rect = stageEl.getBoundingClientRect();
   const aspect = Math.max(0.35, rect.width / Math.max(1, rect.height));
-  const factor = Math.pow(Math.max(1, 1.12 / aspect), 0.62);
-  const dist = CAM_BASE.length() * Math.min(1.8, factor);
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+
   const dir = (useBase || camera.position.lengthSq() < 1)
     ? CAM_BASE.clone().normalize()
     : camera.position.clone().sub(controls.target).normalize();
-  const target = new THREE.Vector3(0, 1.55, 0.4);
-  const pos = target.clone().addScaledVector(dir, dist);
-  camera.position.copy(pos);
-  controls.target.copy(target);
+  if (!Number.isFinite(dir.x) || dir.lengthSq() < 0.5) dir.copy(CAM_BASE).normalize();
+
+  let dist = 46;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 7; i += 1) {
+    camera.position.copy(VIEW_TARGET).addScaledVector(dir, dist);
+    camera.lookAt(VIEW_TARGET);
+    camera.updateMatrixWorld(true);
+    let maxX = 0;
+    let maxY = 0;
+    for (const p of ROOM_CORNERS) {
+      v.copy(p).project(camera);
+      maxX = Math.max(maxX, Math.abs(v.x));
+      maxY = Math.max(maxY, Math.abs(v.y));
+    }
+    const k = Math.max(maxX / 0.97, maxY / 0.9, 0.4);
+    dist *= k;
+    if (Math.abs(k - 1) < 0.004) break;
+  }
+
+  camera.position.copy(VIEW_TARGET).addScaledVector(dir, dist);
+  camera.lookAt(VIEW_TARGET);
+  controls.target.copy(VIEW_TARGET);
   controls.update();
   if (immediate) renderer.render(scene, camera);
 }
