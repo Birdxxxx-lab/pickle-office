@@ -1281,7 +1281,7 @@ const CAM_BASE = new THREE.Vector3(19, 16.5, 23.5);
 /* 방 전체가 화면에 들어오도록 거리 계산 */
 const ROOM_CORNERS = (() => {
   const xs = [-13.4, 13.4];
-  const ys = [-1.4, 5.2];
+  const ys = [-1.45, 3.8];
   const zs = [-10.4, 10.4];
   const pts = [];
   xs.forEach((x) => ys.forEach((y) => zs.forEach((z) => pts.push(new THREE.Vector3(x, y, z)))));
@@ -1314,7 +1314,7 @@ function frameCamera(immediate = true, useBase = true) {
       maxX = Math.max(maxX, Math.abs(v.x));
       maxY = Math.max(maxY, Math.abs(v.y));
     }
-    const k = Math.max(maxX / 0.97, maxY / 0.9, 0.4);
+    const k = Math.max(maxX / 0.96, maxY / 0.92, 0.4);
     dist *= k;
     if (Math.abs(k - 1) < 0.004) break;
   }
