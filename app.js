@@ -2218,7 +2218,7 @@ function withMentions(htmlSafeText) {
 }
 
 const GEMINI_META = { name: '제미나이', role: 'Gemini', color: '#4285F4', initialChar: 'G' };
-const GPT_META = { name: '지피티', role: 'ChatGPT', color: '#10A37F', initialChar: 'G' };
+const GPT_META = { name: 'GPT고양님', role: 'ChatGPT', color: '#10A37F', initialChar: '🐱' };
 
 /* 다른 AI가 REST/플러그인으로 남긴 글의 이름표 */
 const OTHER_AI = {
@@ -2226,6 +2226,8 @@ const OTHER_AI = {
   gpt: GPT_META,
   chatgpt: GPT_META,
   openai: GPT_META,
+  'gpt고양님': GPT_META,
+  '고양님': GPT_META,
   제미나이: GEMINI_META,
   gemini: GEMINI_META,
 };
