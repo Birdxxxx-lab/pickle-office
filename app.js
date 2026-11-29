@@ -2541,6 +2541,14 @@ function geminiEndpoints(key, model) {
   return list;
 }
 
+function geminiErrorScore(err) {
+  if (!err) return -1;
+  if (err.kind === 'cors') return 0;
+  if (err.status === 404) return 1;
+  if (err.status) return 2;
+  return 1;
+}
+
 async function callGemini(key, prompt) {
   const contents = buildGeminiContents();
   if (!contents.length) contents.push({ role: 'user', parts: [{ text: prompt }] });
@@ -2550,7 +2558,7 @@ async function callGemini(key, prompt) {
     generationConfig: { temperature: 0.85, maxOutputTokens: 400, topP: 0.95 },
   });
 
-  let lastError = null;
+  const errors = [];
   for (let m = 0; m < GEMINI_MODELS.length; m += 1) {
     const model = GEMINI_MODELS[m];
     const urls = geminiEndpoints(key, model);
@@ -2563,42 +2571,50 @@ async function callGemini(key, prompt) {
           body,
         });
       } catch (err) {
-        /* CORS·네트워크 차단 */
-        console.warn('[pickle-office] GEM캣 요청 차단:', model, urls[u].split('?')[0]);
+        /* CORS·네트워크 차단 → 다음 주소도 시도 */
         const blocked = new Error('network');
         blocked.kind = 'cors';
-        lastError = blocked;
-        continue;
-      }
-      if (res.status === 404) {
-        const miss = new Error(`HTTP 404 (${model})`);
-        miss.status = 404;
-        lastError = miss;
+        errors.push(blocked);
         continue;
       }
       if (!res.ok) {
-        const err = new Error(`HTTP ${res.status}`);
+        /* 응답의 짧은 사유만 남기고(키 값은 절대 노출하지 않음) 다음 주소·모델도 시도 */
+        let reason = '';
+        try {
+          const errJson = await res.clone().json();
+          reason = (errJson && errJson.error && errJson.error.message) || '';
+        } catch (err) {
+          reason = '';
+        }
+        const err = new Error(reason ? `${reason} (HTTP ${res.status})` : `HTTP ${res.status}`);
         err.status = res.status;
-        lastError = err;
-        break;
+        err.reason = String(reason).slice(0, 160);
+        errors.push(err);
+        continue;
       }
       const json = await res.json();
       const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
       const text = parts.map((part) => part.text || '').join('').trim();
       if (!text) {
-        lastError = new Error('빈 응답');
+        const emptyErr = new Error('빈 응답');
+        emptyErr.status = 0;
+        errors.push(emptyErr);
         continue;
       }
       return text;
     }
   }
-  throw lastError || new Error('응답 없음');
+  if (!errors.length) throw new Error('응답 없음');
+  throw errors.reduce((a, b) => (geminiErrorScore(b) >= geminiErrorScore(a) ? b : a));
 }
 
 function geminiErrorText(err) {
   const status = err && err.status;
   if (err && err.kind === 'cors') return '이 키로는 브라우저에서 Google API를 직접 부를 수 없어요(AQ. 키는 보안 정책상 막힘). aistudio.google.com/apikey 에서 AIza... 로 시작하는 키를 발급해 주세요.';
-  if (status === 400 || status === 403) return 'GEM캣 키가 거부됐어요. aistudio.google.com/apikey 에서 발급한 키인지, 키에 사용 제한이 없는지 확인해 주세요.';
+  if (status === 400 || status === 403) {
+    const why = err && err.reason ? ` (${err.reason})` : '';
+    return `GEM캣 키가 거부됐어요${why}. aistudio.google.com/apikey 에서 발급한 AIza... 키인지, 키 사용 제한이 없는지 확인해 주세요.`;
+  }
   if (status === 429) return 'GEM캣이 지금 요청 한도에 걸렸어요. 잠시 뒤에 다시 말 걸어 주세요.';
   if (status === 404) return 'GEM캣 모델 경로를 찾지 못했어요(gemini-2.5-flash → 2.0-flash 순으로 다시 시도했어요). 잠시 뒤 다시 시도해 주세요.';
   const detail = err && err.message ? ` · ${err.message}` : '';
