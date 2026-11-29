@@ -37,9 +37,9 @@ window.addEventListener('unhandledrejection', (e) => reportError((e.reason && e.
 ---------------------------------------------------------- */
 const C = {
   bg: '#F4DDC8',
-  slab: '#E2C5A6',
-  floor: '#F6E7D5',
-  rim: '#D2AF8A',
+  slab: '#E5B79C',
+  floor: '#FBF1E4',
+  rim: '#E7A98F',
   cream: '#FFF4E7',
   white: '#FFFDF9',
   wood: '#F3C9AE',
@@ -233,13 +233,13 @@ scene.fog = new THREE.Fog(C.bg, 58, 100);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xD6BE9F, 0.85);
+const hemi = new THREE.HemisphereLight(0xFFF6EA, 0xD6BE9F, 0.78);
 scene.add(hemi);
 
 const ambient = new THREE.AmbientLight(0xFFF0DF, 0.12);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.25);
+const keyLight = new THREE.DirectionalLight(0xFFEFD8, 2.45);
 keyLight.position.set(13, 21, 12);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -1073,6 +1073,8 @@ function createOrganizer() {
   return { group: vis, head, eyes, eyeBase: eyes.map((e) => e.scale.clone()), height: 2.5 };
 }
 
+const CONTACT_TEX = softDiscTexture('rgba(116,84,64,0.85)', 'rgba(116,84,64,0)');
+
 /* ----------------------------------------------------------
    7. 비서 컨트롤러
 ---------------------------------------------------------- */
@@ -1095,6 +1097,14 @@ class Assistant {
     this.vis.scale.setScalar(1.1);
     this.node = new THREE.Group();
     this.node.add(this.vis);
+
+    const contact = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.7, 1.7),
+      new THREE.MeshBasicMaterial({ map: CONTACT_TEX, transparent: true, depthWrite: false, opacity: 0.6 })
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = 0.012;
+    this.node.add(contact);
     this.node.userData.agentKey = this.key;
     this.vis.traverse((child) => { child.userData.agentKey = this.key; });
 
