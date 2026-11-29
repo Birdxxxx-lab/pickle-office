@@ -1,27 +1,27 @@
 /* ============================================================
    피클 오피스 — style.css
-   빈티지 서재(페이퍼·월넛) 감성의 3D 도서관 + 채팅/할 일 패널
+   화이트 모던 북웜 도서관 + 채팅/할 일 패널
    ============================================================ */
 
 :root {
-  --bg: #f4e6ce;
-  --bg-2: #fdf6e6;
-  --ink: #3e2c20;
-  --ink-soft: #7c6450;
-  --line: rgba(94, 64, 40, 0.17);
-  --card: #fffaee;
-  --accent: #8c4a34;
-  --accent-soft: #f3e2d0;
+  --bg: #f7f7f5;
+  --bg-2: #ffffff;
+  --ink: #2e3033;
+  --ink-soft: #767b80;
+  --line: rgba(46, 48, 51, 0.1);
+  --card: #ffffff;
+  --accent: #2f6b4f;
+  --accent-soft: #e9f1ec;
 
-  --z-work: #b4653f;
-  --z-search: #4e6552;
-  --z-meet: #7c4a42;
-  --z-rest: #96702f;
-  --z-think: #52707e;
+  --z-work: #b98b57;
+  --z-search: #2f6b4f;
+  --z-meet: #5c6b7a;
+  --z-rest: #7e8c6a;
+  --z-think: #6b8e9e;
 
   --radius: 18px;
-  --shadow-soft: 0 10px 24px -14px rgba(74, 48, 28, 0.5);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 8px 18px -14px rgba(74, 48, 28, 0.55);
+  --shadow-soft: 0 10px 24px -16px rgba(38, 44, 48, 0.35);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 16px -14px rgba(38, 44, 48, 0.4);
 
   --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
     "Noto Sans KR", "Helvetica Neue", system-ui, sans-serif;
@@ -55,7 +55,7 @@ button { cursor: pointer; }
   position: relative;
   min-width: 0;
   background:
-    radial-gradient(120% 90% at 22% 0%, #fbf0da 0%, #f0dcc0 55%, #d6b68e 100%);
+    radial-gradient(120% 90% at 22% 0%, #ffffff 0%, #f3f2ee 55%, #dedbd3 100%);
   overflow: hidden;
   touch-action: none;
 }
@@ -89,14 +89,14 @@ button { cursor: pointer; }
   pointer-events: none;
   padding: 6px 13px;
   border-radius: 999px;
-  background: rgba(255, 250, 238, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #6b4a32;
+  color: #5f656a;
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px -10px rgba(74, 48, 28, 0.8);
+  box-shadow: 0 4px 12px -10px rgba(38, 44, 48, 0.45);
 }
 
 .chip-btn {
@@ -104,14 +104,14 @@ button { cursor: pointer; }
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 250, 238, 0.86);
+  background: rgba(255, 255, 255, 0.9);
   font-size: 12px;
   font-weight: 700;
-  color: #6b4a32;
+  color: #5f656a;
   backdrop-filter: blur(8px);
   transition: transform 0.15s ease, background 0.15s ease;
 }
-.chip-btn:hover { background: #fffdf4; }
+.chip-btn:hover { background: #ffffff; }
 .chip-btn:active { transform: scale(0.96); }
 
 .stage-hint {
@@ -121,8 +121,8 @@ button { cursor: pointer; }
   z-index: 3;
   font-size: 11.5px;
   line-height: 1.4;
-  color: rgba(96, 68, 46, 0.78);
-  background: rgba(255, 250, 238, 0.72);
+  color: rgba(70, 78, 84, 0.8);
+  background: rgba(255, 255, 255, 0.78);
   border: 1px solid var(--line);
   padding: 6px 10px;
   border-radius: 12px;
@@ -139,7 +139,7 @@ button { cursor: pointer; }
   z-index: 4;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(255, 250, 238, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-soft);
   font-size: 12.5px;
@@ -179,14 +179,14 @@ button { cursor: pointer; }
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  background: linear-gradient(180deg, #fffbf1 0%, #f6e8d1 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f6f3 100%);
   border-left: 1px solid var(--line);
-  box-shadow: -18px 0 34px -30px rgba(74, 48, 28, 0.8);
+  box-shadow: -18px 0 34px -30px rgba(38, 44, 48, 0.35);
 }
 
 .panel-head {
   padding: 14px 16px 11px;
-  border-bottom: 1px solid rgba(94, 64, 40, 0.1);
+  border-bottom: 1px solid rgba(46, 48, 51, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -210,9 +210,9 @@ button { cursor: pointer; }
   font-weight: 900;
   font-size: 19px;
   color: #fff;
-  background: linear-gradient(160deg, #a9713f 0%, #6f4227 78%);
-  color: #fdf3de;
-  box-shadow: 0 6px 14px -8px rgba(74, 48, 28, 0.9), inset 0 0 0 1px rgba(255, 240, 210, 0.16);
+  background: linear-gradient(160deg, #4c8a68 0%, #2f6b4f 80%);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -8px rgba(47, 107, 79, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
   padding-bottom: 3px;
 }
 
@@ -222,7 +222,7 @@ button { cursor: pointer; }
   font-size: 16px;
   letter-spacing: -0.01em;
   line-height: 1.2;
-  color: #3a281c;
+  color: #26282b;
 }
 .brand-text p {
   margin: 2px 0 0;
@@ -243,7 +243,7 @@ button { cursor: pointer; }
 .tab {
   flex: 1;
   border: 1px solid transparent;
-  background: rgba(255, 251, 240, 0.5);
+  background: rgba(244, 245, 243, 0.7);
   border-radius: 14px 14px 0 0;
   padding: 10px 8px;
   font-size: 13px;
@@ -256,7 +256,7 @@ button { cursor: pointer; }
   color: var(--ink);
   border-color: var(--line);
   border-bottom-color: transparent;
-  box-shadow: 0 -6px 16px -14px rgba(74, 48, 28, 0.8);
+  box-shadow: 0 -6px 16px -16px rgba(38, 44, 48, 0.4);
 }
 
 .tabpanes {
@@ -313,7 +313,7 @@ button { cursor: pointer; }
   color: #fff;
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
 }
-.avatar.is-me { background: linear-gradient(160deg, #8fa287, #5c7160); }
+.avatar.is-me { background: linear-gradient(160deg, #7f93a3, #5e7284); }
 
 .msg-main { min-width: 0; flex: 1; }
 
@@ -337,7 +337,7 @@ button { cursor: pointer; }
   font-size: 13.5px;
   line-height: 1.55;
   letter-spacing: -0.01em;
-  background: #fffdf6;
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 4px 14px 14px 14px;
   padding: 9px 11px;
@@ -350,7 +350,7 @@ button { cursor: pointer; }
 .msg.is-me .msg-head .msg-time { margin-left: 0; margin-right: auto; }
 .msg.is-me .bubble {
   background: var(--accent-soft);
-  border-color: rgba(140, 74, 52, 0.2);
+  border-color: rgba(47, 107, 79, 0.18);
   border-radius: 14px 4px 14px 14px;
 }
 .msg .mention-tag {
@@ -411,7 +411,7 @@ button { cursor: pointer; }
 .mention {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: #fffdf6;
+  background: #ffffff;
   border-radius: 999px;
   padding: 5px 10px;
   font-size: 11.5px;
@@ -419,7 +419,7 @@ button { cursor: pointer; }
   color: var(--ink);
   transition: transform 0.12s ease, background 0.12s ease;
 }
-.mention:hover { background: #fbf0dd; }
+.mention:hover { background: #f1f7f2; }
 .mention:active { transform: scale(0.94); }
 
 .composer {
@@ -436,7 +436,7 @@ button { cursor: pointer; }
   max-height: 110px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf6;
+  background: #ffffff;
   padding: 10px 12px;
   font-size: 13px;
   line-height: 1.45;
@@ -445,8 +445,8 @@ button { cursor: pointer; }
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .composer textarea:focus {
-  border-color: rgba(140, 74, 52, 0.45);
-  box-shadow: 0 0 0 3px rgba(140, 74, 52, 0.1);
+  border-color: rgba(47, 107, 79, 0.45);
+  box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.1);
 }
 
 .send {
@@ -456,9 +456,9 @@ button { cursor: pointer; }
   padding: 11px 14px;
   font-size: 13px;
   font-weight: 800;
-  color: #fffaf0;
-  background: linear-gradient(165deg, #a4683f, var(--accent));
-  box-shadow: 0 8px 18px -12px rgba(94, 54, 34, 0.95);
+  color: #ffffff;
+  background: linear-gradient(165deg, #3f7f5f, var(--accent));
+  box-shadow: 0 8px 18px -12px rgba(47, 107, 79, 0.7);
   transition: transform 0.12s ease, filter 0.12s ease;
 }
 .send:hover { filter: brightness(1.04); }
@@ -466,7 +466,7 @@ button { cursor: pointer; }
 
 .note {
   margin: 0 14px 12px;
-  border: 1px dashed rgba(124, 92, 60, 0.34);
+  border: 1px dashed rgba(46, 48, 51, 0.16);
   border-radius: 14px;
   padding: 8px 11px;
   font-size: 11.5px;
@@ -497,7 +497,7 @@ button { cursor: pointer; }
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fffdf6;
+  background: #ffffff;
   padding: 9px 11px;
   font-size: 12.5px;
   outline: none;
@@ -511,7 +511,7 @@ button { cursor: pointer; }
   max-width: 96px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fffdf6;
+  background: #ffffff;
   padding: 9px 6px;
   font-size: 12px;
   outline: none;
@@ -531,13 +531,13 @@ button { cursor: pointer; }
 .col {
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(255, 251, 240, 0.66);
+  background: rgba(248, 249, 247, 0.8);
   padding: 8px 9px 9px;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .col.is-over {
-  background: #fbf0dd;
-  border-color: rgba(140, 74, 52, 0.38);
+  background: #eef4ee;
+  border-color: rgba(47, 107, 79, 0.3);
 }
 
 .col-head {
@@ -559,9 +559,9 @@ button { cursor: pointer; }
   padding: 1px 7px;
 }
 
-.col[data-status="todo"] .col-dot { background: #c08a3e; }
-.col[data-status="doing"] .col-dot { background: #52707e; }
-.col[data-status="done"] .col-dot { background: #6e8a63; }
+.col[data-status="todo"] .col-dot { background: #c9a24a; }
+.col[data-status="doing"] .col-dot { background: #5c6b7a; }
+.col[data-status="done"] .col-dot { background: #2f6b4f; }
 
 .cards { display: flex; flex-direction: column; gap: 7px; }
 .cards:empty::after {
@@ -576,7 +576,7 @@ button { cursor: pointer; }
 }
 
 .task {
-  background: #fffdf6;
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 8px 9px;
@@ -627,14 +627,14 @@ button { cursor: pointer; }
   display: grid;
   place-items: center;
   border: 1px solid var(--line);
-  background: #fffdf4;
+  background: #ffffff;
   border-radius: 7px;
   font-size: 11px;
   line-height: 1;
   color: var(--ink-soft);
   padding: 0;
 }
-.icon-btn:hover { background: #f9eeda; color: var(--ink); }
+.icon-btn:hover { background: #f2f5f3; color: var(--ink); }
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
 
 .board-tip {
@@ -649,7 +649,7 @@ button { cursor: pointer; }
 
 .statusbar {
   border-top: 1px solid var(--line);
-  background: linear-gradient(180deg, #fbf2e1, #f4e5cd);
+  background: linear-gradient(180deg, #ffffff, #f2f2ef);
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   flex: 0 0 auto;
 }
@@ -675,7 +675,7 @@ button { cursor: pointer; }
   align-items: center;
   gap: 6px;
   border: 1px solid var(--line);
-  background: #fffdf6;
+  background: #ffffff;
   border-radius: 13px;
   padding: 7px 8px;
   text-align: left;
@@ -684,8 +684,8 @@ button { cursor: pointer; }
 .status-chip:hover { box-shadow: var(--shadow-soft); }
 .status-chip:active { transform: scale(0.97); }
 .status-chip.is-open {
-  border-color: rgba(140, 74, 52, 0.45);
-  box-shadow: 0 0 0 3px rgba(140, 74, 52, 0.1);
+  border-color: rgba(47, 107, 79, 0.45);
+  box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.1);
 }
 
 .status-face {
@@ -723,7 +723,7 @@ button { cursor: pointer; }
   margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf4;
+  background: #ffffff;
   padding: 8px;
   display: none;
   animation: pop 0.18s ease both;
@@ -742,7 +742,7 @@ button { cursor: pointer; }
 }
 .state-btn {
   border: 1px solid var(--line);
-  background: #fffdf6;
+  background: #ffffff;
   border-radius: 10px;
   padding: 7px 2px 6px;
   font-size: 10.5px;
@@ -760,7 +760,7 @@ button { cursor: pointer; }
   border-radius: 50%;
   background: currentColor;
 }
-.state-btn:hover { background: #f9eeda; }
+.state-btn:hover { background: #f2f5f3; }
 .state-btn:active { transform: scale(0.95); }
 .state-btn.is-current {
   border-color: currentColor;
@@ -817,4 +817,48 @@ button { cursor: pointer; }
 .state-picker-head .now {
   color: rgba(140, 111, 96, 0.95);
   font-weight: 600;
+}
+
+/* ---------------- 실시간 DB 상태 ---------------- */
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 14px 8px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #f5f7f5;
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c3c7c9;
+  box-shadow: 0 0 0 3px rgba(195, 199, 201, 0.16);
+  flex: 0 0 auto;
+}
+.live-dot.is-on {
+  background: #2f8a5e;
+  box-shadow: 0 0 0 3px rgba(47, 138, 94, 0.16);
+}
+.note-body pre {
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f6f7f5;
+  border: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #4a5055;
+  overflow-x: auto;
+}
+@media (max-width: 900px) {
+  .live-pill { margin: 0 12px 6px; }
 }

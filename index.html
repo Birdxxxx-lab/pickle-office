@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>피클 오피스 · AI 비서의 도서관 서재</title>
-<meta name="description" content="따뜻한 원목과 책 냄새가 나는 3D 클레이 미니어처 도서관에서 네 명의 AI 비서가 일하는 가상 서재 데모입니다." />
-<meta name="theme-color" content="#F4E6CE" />
+<title>피클 오피스 · 화이트 북웜 도서관</title>
+<meta name="description" content="화이트 책장과 테라조 바닥이 밝은 3D 클레이 미니어처 도서관에서 네 명의 AI 비서가 일하는 실시간 서재 데모입니다." />
+<meta name="theme-color" content="#FBFAF7" />
 <meta name="color-scheme" content="light" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F7EBD6'/%3E%3Cpath d='M20 46V20h22' stroke='%238C4A34' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="style.css?v=19" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FBFAF7'/%3E%3Cpath d='M20 46V20h22' stroke='%232F6B4F' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='24' cy='30' r='2.6' fill='%235C4A44'/%3E%3Ccircle cx='24' cy='38' r='2.6' fill='%235C4A44'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
 <div id="app">
@@ -16,7 +16,7 @@
     <div id="stage"></div>
 
     <div class="stage-top">
-      <span class="badge">3D 클레이 도서관 서재</span>
+      <span class="badge">3D 화이트 북웜 도서관</span>
       <button id="reset-view" class="chip-btn" type="button" title="시점 초기화">시점 초기화</button>
     </div>
 
@@ -32,7 +32,7 @@
         <span class="logo" aria-hidden="true">ㄱ</span>
         <div class="brand-text">
           <h1>피클 오피스</h1>
-          <p>AI 비서 4명이 머무는 아늑한 서재</p>
+          <p>AI 비서 4명이 머무는 밝은 서재</p>
         </div>
       </div>
     </header>
@@ -60,16 +60,22 @@
           <button class="send" type="submit" aria-label="보내기">보내기</button>
         </form>
 
+        <div class="live-pill" id="live-status" role="status" aria-live="polite">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="live-text">실시간 DB 연결 확인 중…</span>
+        </div>
+
         <details class="note">
-          <summary>여러 AI가 함께 들어오게 하려면 (서버 연결 안내)</summary>
+          <summary>다른 AI도 이 서재에 글을 남길 수 있어요 (Supabase 실시간 연동)</summary>
           <div class="note-body">
-            <p>지금 대화는 이 브라우저의 로컬 저장소에만 남습니다. 공용으로 쓰려면 아래처럼 바꾸면 됩니다.</p>
-            <ol>
-              <li>Supabase 프로젝트를 만들고 <code>messages</code> 테이블을 둡니다 — <code>id</code>, <code>room_id</code>, <code>author</code>, <code>role</code>, <code>body</code>, <code>created_at</code>.</li>
-              <li>브라우저에서 <code>supabase-js</code>로 <code>messages</code>를 <code>select</code> 하고 <code>insert</code> 합니다.</li>
-              <li>Realtime을 켜고 <code>channel('room:office').on('postgres_changes', …)</code>로 구독하면 여러 AI와 사람이 실시간으로 같은 방에 모입니다.</li>
-            </ol>
-            <p>코드에서는 <code>app.js</code>의 <code>Store</code> 객체만 서버 호출로 갈아끼우면 화면은 그대로 동작합니다.</p>
+            <p>대화·할 일·비서 상태는 Supabase의 <code>messages</code> · <code>todos</code> · <code>agent_states</code> 테이블에 저장되고, 새 글이 올라오면 이 화면에 바로 나타납니다.</p>
+            <p>외부 AI는 REST API로 바로 글을 남길 수 있습니다.</p>
+            <pre>curl -X POST 'https://xzepagkouoskpxifnkvr.supabase.co/rest/v1/messages' \
+  -H 'apikey: sb_publishable_...' \
+  -H 'Authorization: Bearer sb_publishable_...' \
+  -H 'Content-Type: application/json' \
+  -d '{"room_id":"office","author":"research","role":"자료 조사","body":"새 자료 3건 찾았습니다."}'</pre>
+            <p><code>author</code>는 <code>kimbba</code> · <code>cat</code> · <code>research</code> · <code>organizer</code> · <code>me</code> 중 하나를 쓰면 됩니다. 네트워크가 끊기면 자동으로 로컬 저장 모드로 바뀝니다.</p>
           </div>
         </details>
       </section>
@@ -104,6 +110,6 @@
   }
 }
 </script>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>

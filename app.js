@@ -1,6 +1,6 @@
 /* ==========================================================
    피클 오피스 · app.js
-   아늑한 3D 클레이 미니어처 도서관 서재 + 서재 채팅 + 할 일 보드
+   밝고 깔끔한 화이트 모던 도서관(북웜 서재) + 서재 채팅 + 할 일 보드
    - Three.js (CDN ESM) / OrbitControls / RoundedBoxGeometry
    - 데이터는 브라우저 localStorage 에만 저장됩니다 (개인정보 없음)
    ========================================================== */
@@ -34,56 +34,51 @@ window.addEventListener('unhandledrejection', (e) => reportError((e.reason && e.
 
 /* ----------------------------------------------------------
    1. 팔레트 · 지오메트리 헬퍼
-   빈티지 서재: 오크·월넛 원목, 세이지/딥그린, 버건디·머스터드 포인트
+   화이트 벽·책장 + 테라조 바닥 + 우드 상판 + 초록 식물 + 레드 포인트
 ---------------------------------------------------------- */
 const C = {
-  /* 바깥 배경 · 바닥 */
-  bgLight: '#F7E9CE',
-  bgEdge: '#B78C61',
-  slab: '#563722',
-  slabDeep: '#3F2717',
-  floor: '#A8794E',
-  rim: '#7E5535',
-
-  /* 벽 · 목재 */
-  plaster: '#F1E4CB',
-  wainscot: '#DCC19B',
-  oak: '#C08A57',
-  oakLight: '#DFB285',
-  oakDeep: '#9C6739',
-  walnut: '#6B4526',
-  walnutDeep: '#4C301C',
-  walnutSoft: '#7E5637',
-
-  /* 포인트 색 */
-  cream: '#FBF1DC',
-  paper: '#FFF9EC',
-  brass: '#B3873F',
-  brassLight: '#D6B173',
-  glassGreen: '#2F5A46',
-  sage: '#8CA17C',
-  sageDeep: '#4E6552',
-  burgundy: '#7C3F3A',
-  burgundySoft: '#95605A',
-  mustard: '#C79A42',
-  terracotta: '#B4653F',
-  ink: '#4A3527',
-  red: '#D45B44',
-  rose: '#E8A79A',
+  bgTop: '#FBFAF7',
+  bgEdge: '#DEDBD3',
+  slab: '#FFFFFF',
+  slabDeep: '#E8E5DE',
+  floor: '#EAE7E1',
+  rim: '#FDFDFB',
+  wall: '#FBFBF9',
+  wallShade: '#F1F0EC',
+  white: '#FDFDFB',
+  whiteSoft: '#F6F5F2',
+  shelfBack: '#F0EEEA',
+  oak: '#E3C79F',
+  oakDeep: '#C9A276',
+  oakLight: '#F1DFC3',
+  steel: '#C7CBCF',
+  steelDark: '#92979C',
+  grey: '#B9BDC2',
+  greyDeep: '#868C92',
+  greyFabric: '#AEB3B8',
+  green: '#2F6B4F',
+  leaf: '#3F6B4A',
+  leafLight: '#6C9B6F',
+  leafDark: '#2C5138',
+  red: '#B23A34',
   blush: '#F0A697',
-  glass: '#2C4A5E',
+  visor: '#334C5C',
+  ink: '#2E3033',
+  glass: '#DDECF1',
+  sky: '#F4FAFF',
 };
 
-/* 책등 색 — 빈티지 서재 팔레트 */
+/* 책등 색 — 밝은 어린이·문학 서가 느낌 */
 const BOOKS = [
-  '#8C3B36', '#3E5A46', '#C08A3E', '#3C4F63', '#A85C3A', '#DCCBA4',
-  '#6E7F5A', '#5A4257', '#9A6B3F', '#7E8F72', '#A84A3C', '#8E7A4E',
+  '#E4655A', '#F2A15C', '#F2D06A', '#8CC084', '#5FA8C9', '#8A93CE',
+  '#C481B4', '#E9E1CE', '#46515C', '#B23A34', '#4E7C58', '#D98C6A',
+  '#F0B7A8', '#9FC7DE', '#C9B7DA', '#EBD9A8',
 ];
-const BOOKS_SOFT = ['#B9805E', '#9C7A4E', '#7E8A6A', '#A9764F', '#CDB488', '#8B5A46', '#6D7C6A'];
+const BOOKS_SOFT = ['#D9CBB4', '#BFC9C3', '#DCC6C0', '#C8D2DC', '#E7E0D2', '#B9C8B4'];
 
 function stdMat(color, opts = {}) {
   const {
-    roughness = 0.92,
+    roughness = 0.9,
     metalness = 0.0,
     emissive = null,
     emissiveIntensity = 0.3,
@@ -110,7 +105,7 @@ function stdMat(color, opts = {}) {
 /* 같은 색·옵션의 재질은 한 번만 만들어 씁니다 (책 수백 권 대비) */
 const matCache = new Map();
 function matOf(color, opts = {}) {
-  const key = `${color}|${opts.roughness ?? ''}|${opts.metalness ?? ''}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? ''}|${opts.side ?? ''}`;
+  const key = `${color}|${opts.roughness ?? ''}|${opts.metalness ?? ''}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? ''}|${opts.side ?? ''}|${opts.opacity ?? ''}|${opts.transparent ?? ''}`;
   let m = matCache.get(key);
   if (!m) {
     m = stdMat(color, opts);
@@ -149,8 +144,41 @@ function rnd() {
 }
 const pick = (arr) => arr[Math.floor(rnd() * arr.length) % arr.length];
 
+/* 둥근 사각형 모양(유리창 파티션 구멍용) */
+function roundedRectShape(w, h, r, cx = 0, cy = 0) {
+  const s = new THREE.Shape();
+  const x = cx - w / 2;
+  const y = cy - h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+function roundedRectHole(w, h, r, cx = 0, cy = 0) {
+  const p = new THREE.Path();
+  const x = cx - w / 2;
+  const y = cy - h / 2;
+  p.moveTo(x + r, y);
+  p.lineTo(x + w - r, y);
+  p.quadraticCurveTo(x + w, y, x + w, y + r);
+  p.lineTo(x + w, y + h - r);
+  p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  p.lineTo(x + r, y + h);
+  p.quadraticCurveTo(x, y + h, x, y + h - r);
+  p.lineTo(x, y + r);
+  p.quadraticCurveTo(x, y, x + r, y);
+  return p;
+}
+
 /* ----------------------------------------------------------
-   2. 캔버스 텍스처 (이름표 · 바닥 명판 · 마루 · 배경)
+   2. 캔버스 텍스처 (이름표 · 바닥 명판 · 테라조 · 블라인드)
 ---------------------------------------------------------- */
 function makeCanvasTexture(width, height, draw) {
   const dpr = 2;
@@ -186,17 +214,17 @@ function nameTagSprite(text, color) {
   const w = 210;
   const h = 74;
   const tex = makeCanvasTexture(w, h, (ctx) => {
-    ctx.fillStyle = 'rgba(255,250,238,0.95)';
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
     roundRect(ctx, 5, 13, w - 10, h - 26, 22);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(107,69,38,0.32)';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(60,66,72,0.18)';
+    ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(33, h / 2, 8.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#3E2C20';
+    ctx.fillStyle = '#2E3033';
     ctx.font = `800 27px ${KFONT}`;
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 52, h / 2 + 1);
@@ -209,22 +237,22 @@ function nameTagSprite(text, color) {
   return sprite;
 }
 
-/* 바닥 구역 명판 — 서재의 놋쇠·나무 안내판 느낌 */
+/* 바닥 구역 명판 — 밝은 아크릴 안내판 느낌 */
 function floorLabelMesh(text, color) {
   const w = 340;
   const h = 112;
   const tex = makeCanvasTexture(w, h, (ctx) => {
-    ctx.fillStyle = 'rgba(255,249,235,0.94)';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
     roundRect(ctx, 8, 12, w - 16, h - 24, 30);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(107,69,38,0.30)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(60,66,72,0.14)';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(44, h / 2, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(62,44,32,0.92)';
+    ctx.fillStyle = 'rgba(46,48,51,0.9)';
     ctx.font = `800 33px ${KFONT}`;
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 64, h / 2 + 2);
@@ -249,89 +277,126 @@ function softDiscTexture(inner = 'rgba(255,255,255,0.9)', outer = 'rgba(255,255,
   });
 }
 
-/* 램프 불빛 번짐 (따뜻한 할로) */
-const GLOW_TEX = softDiscTexture('rgba(255,214,150,0.85)', 'rgba(255,214,150,0)');
-function makeGlow(parent, x, y, z, s = 1.2, opacity = 0.42) {
-  const sp = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: GLOW_TEX,
-      color: 0xFFD08E,
-      transparent: true,
-      opacity,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  sp.position.set(x, y, z);
-  sp.scale.set(s, s, 1);
-  sp.renderOrder = 3;
-  parent.add(sp);
-  return sp;
+/* 테라조 바닥 — 밝은 회색 바탕에 흰·크림·회색 부스러기 */
+function terrazzoTexture() {
+  const tex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#EAE7E1';
+    ctx.fillRect(0, 0, w, h);
+    const flecks = [
+      ['#FFFFFF', 3.4, 90],
+      ['#F7F2E6', 2.6, 60],
+      ['#D9D5CD', 2.2, 55],
+      ['#C3BFB6', 1.8, 40],
+      ['#E2DACC', 2.0, 45],
+      ['#B4B0A7', 1.4, 26],
+    ];
+    flecks.forEach(([color, r, count]) => {
+      ctx.fillStyle = color;
+      for (let i = 0; i < count; i += 1) {
+        const x = rnd() * w;
+        const y = rnd() * h;
+        const rr = r * (0.55 + rnd() * 0.8);
+        ctx.beginPath();
+        ctx.ellipse(x, y, rr, rr * (0.6 + rnd() * 0.6), rnd() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    /* 아주 옅은 얼룩 */
+    for (let i = 0; i < 22; i += 1) {
+      const g = ctx.createRadialGradient(rnd() * w, rnd() * h, 2, rnd() * w, rnd() * h, 40);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 3.2);
+  return tex;
 }
 
-/* 오크 마루 — 널판 이음새와 나뭇결 */
-function woodFloorTexture() {
-  const tex = makeCanvasTexture(640, 640, (ctx, w, h) => {
-    ctx.fillStyle = '#B4855A';
+/* 화이트 블라인드 창 */
+function blindTexture() {
+  return makeCanvasTexture(256, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.55, '#F3F8FA');
+    g.addColorStop(1, '#E9F1F4');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    const rows = 7;
-    const plankH = h / rows;
-    const tones = ['#BC8E62', '#B08256', '#C4956A', '#A87A4F', '#B6885C', '#BF9168'];
-    for (let row = 0; row < rows; row += 1) {
-      const y = row * plankH;
-      let x = -((row % 3) * 120);
-      while (x < w) {
-        const segW = 120 + rnd() * 150;
-        ctx.fillStyle = tones[(row * 3 + Math.floor(rnd() * 6)) % tones.length];
-        ctx.fillRect(x, y, segW, plankH);
-        /* 나뭇결 */
-        for (let g = 0; g < 4; g += 1) {
-          const gy = y + 9 + rnd() * (plankH - 18);
-          ctx.strokeStyle = `rgba(86,55,34,${0.05 + rnd() * 0.05})`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(x + 6, gy);
-          ctx.bezierCurveTo(x + segW * 0.32, gy + 3, x + segW * 0.68, gy - 3, x + segW - 6, gy + 1);
-          ctx.stroke();
-        }
-        /* 세로 이음새 */
-        ctx.strokeStyle = 'rgba(52,32,16,0.30)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + plankH);
-        ctx.stroke();
-        x += segW;
-      }
-      ctx.strokeStyle = 'rgba(52,32,16,0.28)';
-      ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(190,200,205,0.55)';
+    ctx.lineWidth = 2;
+    for (let y = 6; y < h; y += 9) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
     }
+    /* 창밖 밝은 빛 */
+    const rg = ctx.createRadialGradient(w * 0.5, h * 0.3, 10, w * 0.5, h * 0.4, w * 0.75);
+    rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
   });
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4.6, 3.5);
-  return tex;
 }
 
-/* 바깥 배경 — 따뜻한 램프 불빛이 번지는 서재 벽 느낌 */
-function backdropTexture() {
-  return makeCanvasTexture(512, 512, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.33, 30, w * 0.5, h * 0.55, 400);
-    g.addColorStop(0, C.bgLight);
-    g.addColorStop(0.42, '#EEDCC0');
-    g.addColorStop(0.76, '#D5B58C');
-    g.addColorStop(1, C.bgEdge);
+/* 유리 파티션 너머의 밝은 옆 서가 (은은한 실루엣) */
+function nextRoomTexture() {
+  return makeCanvasTexture(320, 200, (ctx, w, h) => {
+    ctx.fillStyle = '#FCFCFA';
+    ctx.fillRect(0, 0, w, h);
+    /* 서가 실루엣 */
+    for (let r = 0; r < 4; r += 1) {
+      const y = 34 + r * 38;
+      ctx.fillStyle = 'rgba(214,210,202,0.85)';
+      ctx.fillRect(14, y, w - 28, 5);
+      let x = 20;
+      while (x < w - 30) {
+        const bw = 5 + Math.random() * 6;
+        const bh = 16 + Math.random() * 12;
+        ctx.fillStyle = `rgba(${170 + Math.random() * 60},${160 + Math.random() * 50},${150 + Math.random() * 40},0.5)`;
+        ctx.fillRect(x, y - bh, bw, bh);
+        x += bw + 2;
+      }
+    }
+    /* 밝은 창빛 */
+    const g = ctx.createRadialGradient(w * 0.62, h * 0.42, 10, w * 0.62, h * 0.5, w * 0.6);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(1, 'rgba(255,255,255,0.25)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
 }
 
+/* 활짝 열린 서가 앞면(책등이 촘촘히 꽂힌 모습) — 멀리 보이는 벽면용 */
+function booksWallTexture() {
+  return makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#F6F4EF';
+    ctx.fillRect(0, 0, w, h);
+    const rows = 5;
+    for (let r = 0; r < rows; r += 1) {
+      const y = (r * h) / rows;
+      let x = 0;
+      while (x < w) {
+        const bw = 3 + Math.random() * 6;
+        const bh = (h / rows) * (0.55 + Math.random() * 0.34);
+        const palette = ['#E4655A', '#F2A15C', '#F2D06A', '#8CC084', '#5FA8C9', '#8A93CE', '#C481B4', '#E9E1CE'];
+        ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(x, y + (h / rows) - bh - 3, bw, bh);
+        x += bw + 1;
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#E4E1DA';
+      ctx.fillRect(0, y + h / rows - 3, w, 3);
+    }
+  });
+}
+
 /* ----------------------------------------------------------
-   3. 씬 · 카메라 · 조명
+   3. 씬 · 카메라 · 조명 (밝은 주광)
 ---------------------------------------------------------- */
 const stageEl = document.getElementById('stage');
 
@@ -352,19 +417,30 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 stageEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = backdropTexture();
-scene.fog = new THREE.Fog(C.bgEdge, 64, 118);
+scene.background = (() => {
+  const tex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.3, 30, w * 0.5, h * 0.55, 420);
+    g.addColorStop(0, C.bgTop);
+    g.addColorStop(0.55, '#F2F0EB');
+    g.addColorStop(0.85, '#E3E0D8');
+    g.addColorStop(1, C.bgEdge);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+  return tex;
+})();
+scene.fog = new THREE.Fog(C.bgEdge, 70, 130);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 240);
 
-const hemi = new THREE.HemisphereLight(0xFFEDD6, 0x6B4A32, 0.9);
+const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xE7E3DA, 0.92);
 scene.add(hemi);
 
-const ambient = new THREE.AmbientLight(0xFFE6C6, 0.36);
+const ambient = new THREE.AmbientLight(0xFFFFFF, 0.42);
 scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xFFE9C6, 1.9);
-keyLight.position.set(14, 21, 12);
+const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.55);
+keyLight.position.set(13, 22, 11);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
 keyLight.shadow.camera.left = -19;
@@ -373,22 +449,22 @@ keyLight.shadow.camera.top = 19;
 keyLight.shadow.camera.bottom = -19;
 keyLight.shadow.camera.near = 1;
 keyLight.shadow.camera.far = 70;
-keyLight.shadow.bias = -0.0006;
-keyLight.shadow.normalBias = 0.035;
-keyLight.shadow.radius = 3;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.03;
+keyLight.shadow.radius = 3.5;
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xCBDCEA, 0.34);
-fillLight.position.set(-14, 9, -10);
+const fillLight = new THREE.DirectionalLight(0xDCEAF4, 0.42);
+fillLight.position.set(-14, 11, -9);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xFFCB9C, 0.34);
-rimLight.position.set(-6, 7, 16);
+const rimLight = new THREE.DirectionalLight(0xFFFFFF, 0.26);
+rimLight.position.set(-6, 8, 16);
 scene.add(rimLight);
 
 /* 바깥 바닥 그림자 */
 {
-  const shadowTex = softDiscTexture('rgba(120,84,52,0.5)', 'rgba(120,84,52,0)');
+  const shadowTex = softDiscTexture('rgba(120,120,116,0.32)', 'rgba(120,120,116,0)');
   const shadowMesh = new THREE.Mesh(
     Geo.plane(34, 28),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
@@ -402,11 +478,11 @@ scene.add(rimLight);
    4. 구역 정의
 ---------------------------------------------------------- */
 const ZONES = {
-  working: { label: '열람 구역', short: '열람', color: '#B4653F', at: [-7.0, -4.6] },
-  searching: { label: '서가 구역', short: '서가', color: '#4E6552', at: [6.4, -4.4] },
-  meeting: { label: '세미나 테이블', short: '세미나', color: '#7C4A42', at: [0, 2.6] },
-  resting: { label: '북카페 라운지', short: '라운지', color: '#96702F', at: [-7.6, 7.4] },
-  thinking: { label: '창가 독서존', short: '독서', color: '#52707E', at: [7.6, 7.2] },
+  working: { label: '열람 구역', short: '열람', color: '#B98B57', at: [-9.0, -4.6] },
+  searching: { label: '서가 구역', short: '서가', color: '#2F6B4F', at: [7.2, -5.0] },
+  meeting: { label: '세미나 테이블', short: '세미나', color: '#5C6B7A', at: [0, 2.6] },
+  resting: { label: '북카페 라운지', short: '라운지', color: '#7E8C6A', at: [-7.6, 7.4] },
+  thinking: { label: '창가 독서존', short: '독서', color: '#6B8E9E', at: [8.6, 6.6] },
 };
 
 const STATES = {
@@ -424,38 +500,42 @@ const meetingSlots = (() => {
   const slots = [];
   for (let i = 0; i < 5; i += 1) {
     const a = (-90 + i * 72) * (Math.PI / 180);
-    const x = MEETING_CENTER[0] + Math.cos(a) * 3.45;
-    const z = MEETING_CENTER[1] + Math.sin(a) * 3.45;
+    const x = MEETING_CENTER[0] + Math.cos(a) * 3.4;
+    const z = MEETING_CENTER[1] + Math.sin(a) * 3.4;
     slots.push({ x, z, rot: faceTo(x, z, MEETING_CENTER[0], MEETING_CENTER[1]) });
   }
   return slots;
 })();
 
 const ANCHORS = {
+  /* 열람: 왼쪽 벽 독서실 책상 네 자리 (책상을 바라보고 앉은 방향) */
   working: [
-    { x: -9.6, z: -4.15, rot: faceTo(-9.6, -4.15, -9.6, -5.75) },
-    { x: -6.8, z: -4.15, rot: faceTo(-6.8, -4.15, -6.8, -5.75) },
-    { x: -4.0, z: -4.15, rot: faceTo(-4.0, -4.15, -4.0, -5.75) },
-    { x: -2.0, z: -3.95, rot: faceTo(-2.0, -3.95, -2.0, -3.05) },
+    { x: -10.1, z: -7.5, rot: faceTo(-10.1, -7.5, -11.9, -7.5) },
+    { x: -10.1, z: -5.3, rot: faceTo(-10.1, -5.3, -11.9, -5.3) },
+    { x: -10.1, z: -3.1, rot: faceTo(-10.1, -3.1, -11.9, -3.1) },
+    { x: -10.1, z: -0.9, rot: faceTo(-10.1, -0.9, -11.9, -0.9) },
   ],
+  /* 서가: 서가와 검색대 사이 */
   searching: [
-    { x: 3.5, z: -2.15, rot: faceTo(3.5, -2.15, 3.5, -3.5) },
-    { x: 6.0, z: -5.5, rot: faceTo(6.0, -5.5, 6.2, -8.3) },
-    { x: 9.6, z: -3.55, rot: faceTo(9.6, -3.55, 9.6, -4.9) },
-    { x: 11.4, z: -5.6, rot: faceTo(11.4, -5.6, 11.4, -8.3) },
+    { x: 4.0, z: -3.05, rot: faceTo(4.0, -3.05, 4.0, -4.6) },
+    { x: 6.6, z: -6.3, rot: faceTo(6.6, -6.3, 6.6, -7.6) },
+    { x: 9.7, z: -3.2, rot: faceTo(9.7, -3.2, 9.7, -4.8) },
+    { x: 11.3, z: -6.4, rot: faceTo(11.3, -6.4, 11.3, -7.8) },
   ],
   meeting: meetingSlots,
+  /* 라운지 */
   resting: [
-    { x: -10.3, z: 7.9, rot: faceTo(-10.3, 7.9, -8.5, 9.0) },
-    { x: -5.2, z: 7.5, rot: faceTo(-5.2, 7.5, -8.5, 8.8) },
-    { x: -8.5, z: 6.0, rot: faceTo(-8.5, 6.0, -8.5, 8.4) },
+    { x: -10.4, z: 7.9, rot: faceTo(-10.4, 7.9, -8.5, 9.0) },
+    { x: -5.2, z: 7.6, rot: faceTo(-5.2, 7.6, -8.5, 8.8) },
+    { x: -8.6, z: 6.1, rot: faceTo(-8.6, 6.1, -8.6, 8.4) },
     { x: -4.9, z: 9.3, rot: faceTo(-4.9, 9.3, -8.5, 9.0) },
   ],
+  /* 창가 독서존 */
   thinking: [
-    { x: 7.7, z: 6.2, rot: faceTo(7.7, 6.2, 9.6, 9.4) },
-    { x: 10.6, z: 7.2, rot: faceTo(10.6, 7.2, 11.15, 9.4) },
-    { x: 5.0, z: 6.7, rot: faceTo(5.0, 6.7, 6.2, 7.3) },
-    { x: 11.7, z: 6.0, rot: faceTo(11.7, 6.0, 11.15, 9.4) },
+    { x: 8.0, z: 6.5, rot: faceTo(8.0, 6.5, 9.6, 9.2) },
+    { x: 10.9, z: 7.0, rot: faceTo(10.9, 7.0, 9.8, 8.5) },
+    { x: 5.9, z: 6.9, rot: faceTo(5.9, 6.9, 6.6, 8.8) },
+    { x: 11.6, z: 6.0, rot: faceTo(11.6, 6.0, 9.8, 8.5) },
   ],
 };
 
@@ -465,52 +545,46 @@ const ANCHORS = {
 const world = new THREE.Group();
 scene.add(world);
 
-/* --- 벽면 --- */
+const whiteMat = () => matOf(C.white, { roughness: 0.86 });
+const wallMat = () => matOf(C.wall, { roughness: 0.94 });
+
+/* --- 벽 --- */
 function buildBackWall() {
   const wallZ = -9.98;
-  const wall = put(
-    world,
-    Geo.rb(27.2, 4.3, 0.4, 0.1),
-    matOf(C.plaster, { roughness: 0.96 }),
-    0,
-    2.15,
-    wallZ
-  );
+  const wall = put(world, Geo.rb(27.2, 4.1, 0.4, 0.08), wallMat(), 0, 2.05, wallZ);
   wall.castShadow = false;
 
-  /* 걸레받이 · 허리선 · 왕관몰딩 (원목) */
-  const wood = matOf(C.walnut, { roughness: 0.82 });
-  const woodLight = matOf(C.walnutSoft, { roughness: 0.84 });
-  put(world, Geo.rb(27.2, 1.12, 0.12, 0.04), matOf(C.wainscot, { roughness: 0.9 }), 0, 0.56, wallZ + 0.22);
-  put(world, Geo.rb(27.3, 0.13, 0.2, 0.05), wood, 0, 1.16, wallZ + 0.26);
-  put(world, Geo.rb(27.4, 0.22, 0.52, 0.07), woodLight, 0, 0.11, wallZ + 0.34);
-  put(world, Geo.rb(27.3, 0.2, 0.5, 0.07), wood, 0, 4.22, wallZ + 0.3);
+  /* 걸레받이 · 상단 몰딩 */
+  put(world, Geo.rb(27.2, 0.14, 0.12, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), 0, 0.07, wallZ + 0.22);
+  put(world, Geo.rb(27.3, 0.1, 0.16, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), 0, 3.98, wallZ + 0.22);
 
-  /* 벽 패널 홈 — 허리선 아래 세로 기둥 */
-  const grooves = [-12.2, -10.0, -7.8, -5.6, -3.4, -1.2, 1.0, 3.2, 5.4, 7.6, 9.8, 12.0];
-  grooves.forEach((x) => {
-    put(world, Geo.rb(0.09, 1.0, 0.06, 0.02), woodLight, x, 0.62, wallZ + 0.28);
-  });
+  /* 가운데: 둥근 모서리 유리창 파티션 (너머로 밝은 옆 서가) */
+  makeGlassPartition(world, -0.6, wallZ + 0.22, { width: 5.6, height: 3.5, holeW: 3.1, holeH: 1.85, holeY: 1.55 });
+}
 
-  /* 벽면 아치형 창 — 서재 가운데쯤, 창가 벤치와 함께 */
-  makeArchWindow(world, -0.65, wallZ + 0.34, { width: 4.4, sill: 1.0, height: 3.0, rotY: 0 });
-  put(world, Geo.rb(3.8, 0.16, 0.92, 0.06), matOf(C.oak, { roughness: 0.8 }), -0.65, 0.74, -9.18);
-  put(world, Geo.rb(0.16, 0.72, 0.86, 0.04), matOf(C.walnut, { roughness: 0.85 }), -2.45, 0.36, -9.18);
-  put(world, Geo.rb(0.16, 0.72, 0.86, 0.04), matOf(C.walnut, { roughness: 0.85 }), 1.15, 0.36, -9.18);
-  put(world, Geo.rb(0.52, 0.12, 0.72, 0.08), matOf(C.burgundySoft, { roughness: 0.95 }), -1.55, 0.86, -9.18);
-  put(world, Geo.rb(0.52, 0.12, 0.72, 0.08), matOf('#7E8C6A', { roughness: 0.95 }), 0.25, 0.86, -9.18);
-  makeBookStack(world, 0.72, 0.82, -9.16, { count: 2, size: 0.7 });
+function buildLeftWall() {
+  const wallX = -12.98;
+  const wall = put(world, Geo.rb(0.4, 4.1, 20.4, 0.08), wallMat(), wallX, 2.05, 0);
+  wall.castShadow = false;
+  put(world, Geo.rb(0.12, 0.14, 20.4, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), wallX + 0.22, 0.07, 0);
+  put(world, Geo.rb(0.16, 0.1, 20.4, 0.03), matOf('#F7F6F2', { roughness: 0.9 }), wallX + 0.22, 3.98, 0);
+
+  /* 독서실 뒤 창 (블라인드) */
+  makeBlindWindow(world, wallX + 0.24, -5.0, { width: 5.2, height: 2.5, sill: 1.15, rotY: Math.PI / 2 });
+  /* 창가 독서존 창 (블라인드) */
+  makeBlindWindow(world, wallX + 0.24, 4.5, { width: 3.8, height: 2.35, sill: 1.0, rotY: Math.PI / 2 });
 }
 
 /* --- 바닥 · 테두리 · 구역 명판 --- */
 function buildBase() {
-  const slab = put(world, Geo.rb(26.4, 1.36, 20.4, 0.5), matOf(C.slab, { roughness: 0.95 }), 0, -0.68, 0);
+  const slab = put(world, Geo.rb(26.4, 1.36, 20.4, 0.5), matOf('#FFFFFF', { roughness: 0.9 }), 0, -0.68, 0);
   slab.receiveShadow = true;
+  put(world, Geo.rb(26.6, 0.12, 20.6, 0.06), matOf('#EFEDE7', { roughness: 0.9 }), 0, -1.3, 0);
 
-  const floorTex = woodFloorTexture();
+  const floorTex = terrazzoTexture();
   const floor = new THREE.Mesh(
     Geo.plane(25.7, 19.7),
-    new THREE.MeshStandardMaterial({ map: floorTex, color: new THREE.Color('#FFFFFF'), roughness: 0.84 })
+    new THREE.MeshStandardMaterial({ map: floorTex, color: new THREE.Color('#FFFFFF'), roughness: 0.62, metalness: 0.02 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.008, 0);
@@ -518,30 +592,132 @@ function buildBase() {
   world.add(floor);
 
   buildBackWall();
+  buildLeftWall();
 
-  /* 원목 테두리 (벽 쪽은 벽이 가림) */
-  const rimMat = matOf(C.rim, { roughness: 0.9 });
-  const rimTop = matOf(C.walnutSoft, { roughness: 0.86 });
-  put(world, Geo.rb(26.6, 0.72, 0.5, 0.2), rimMat, 0, 0.36, 10.02);
-  put(world, Geo.rb(0.5, 0.72, 20.6, 0.2), rimMat, -13.02, 0.36, 0);
-  put(world, Geo.rb(0.5, 0.72, 20.6, 0.2), rimMat, 13.02, 0.36, 0);
-  put(world, Geo.rb(26.7, 0.1, 0.62, 0.04), rimTop, 0, 0.74, 10.02);
-  put(world, Geo.rb(0.62, 0.1, 20.7, 0.04), rimTop, -13.02, 0.74, 0);
-  put(world, Geo.rb(0.62, 0.1, 20.7, 0.04), rimTop, 13.02, 0.74, 0);
+  /* 낮은 흰 테두리 */
+  const rimMat = matOf('#FDFDFB', { roughness: 0.88 });
+  put(world, Geo.rb(26.6, 0.3, 0.36, 0.12), rimMat, 0, 0.15, 10.0);
+  put(world, Geo.rb(0.36, 0.3, 20.5, 0.12), rimMat, 13.0, 0.15, 0);
+  put(world, Geo.rb(26.7, 0.06, 0.44, 0.03), matOf(C.oak, { roughness: 0.82 }), 0, 0.31, 10.0);
+  put(world, Geo.rb(0.44, 0.06, 20.6, 0.03), matOf(C.oak, { roughness: 0.82 }), 13.0, 0.31, 0);
 
   /* 구역 바닥 명판 */
   const labels = {
-    working: [-7.0, -2.55],
-    searching: [6.4, -1.55],
-    meeting: [0, -0.85],
+    working: [-8.4, -2.2],
+    searching: [7.0, -2.0],
+    meeting: [0, -0.9],
     resting: [-7.6, 5.0],
-    thinking: [8.6, 4.9],
+    thinking: [8.4, 5.0],
   };
   Object.entries(labels).forEach(([key, [x, z]]) => {
     const mesh = floorLabelMesh(ZONES[key].label, ZONES[key].color);
-    mesh.position.set(x, 0.062, z);
+    mesh.position.set(x, 0.055, z);
     world.add(mesh);
   });
+}
+
+/* --- 흰 파티션 + 둥근 사각 유리창 --- */
+function makeGlassPartition(parent, x, z, opts = {}) {
+  const { width = 5.6, height = 3.5, holeW = 3.0, holeH = 1.8, holeY = 1.55 } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const shape = roundedRectShape(width, height, 0.04);
+  shape.holes.push(roundedRectHole(holeW, holeH, 0.28, 0, holeY));
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelSize: 0.015,
+    bevelThickness: 0.015,
+    bevelSegments: 2,
+    curveSegments: 12,
+  });
+  geo.translate(0, 0, -0.07);
+  const panel = new THREE.Mesh(geo, matOf(C.white, { roughness: 0.86 }));
+  panel.castShadow = true;
+  panel.receiveShadow = true;
+  g.add(panel);
+
+  /* 유리 */
+  const glass = new THREE.Mesh(
+    Geo.plane(holeW - 0.04, holeH - 0.04),
+    new THREE.MeshStandardMaterial({
+      color: new THREE.Color(C.glass),
+      transparent: true,
+      opacity: 0.24,
+      roughness: 0.08,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  glass.position.set(0, holeY, 0);
+  glass.renderOrder = 3;
+  g.add(glass);
+
+  /* 유리 너머 밝은 옆 서가 */
+  const back = new THREE.Mesh(
+    Geo.plane(holeW + 0.4, holeH + 0.4),
+    new THREE.MeshBasicMaterial({ map: nextRoomTexture() })
+  );
+  back.position.set(0, holeY, -0.5);
+  g.add(back);
+  const glow = new THREE.Mesh(
+    Geo.plane(holeW + 0.6, holeH + 0.6),
+    new THREE.MeshBasicMaterial({ map: softDiscTexture('rgba(255,255,255,0.85)', 'rgba(255,255,255,0)'), transparent: true, depthWrite: false })
+  );
+  glow.position.set(0, holeY, -0.42);
+  g.add(glow);
+
+  /* 창틀 마감 */
+  const trims = [
+    [holeW + 0.22, holeY + holeH / 2 + 0.11, 0.2, 0.05, 0.1],
+    [holeW + 0.22, holeY - holeH / 2 - 0.11, 0.2, 0.05, 0.1],
+  ];
+  trims.forEach(([w, y, d, h, x0]) => {
+    put(g, Geo.rb(w, h, d, 0.02), matOf('#F4F3EF', { roughness: 0.9 }), x0, y, 0.09);
+  });
+
+  parent.add(g);
+  return g;
+}
+
+/* --- 블라인드 창 --- */
+function makeBlindWindow(parent, x, z, opts = {}) {
+  const { width = 5, height = 2.4, sill = 1.1, rotY = 0 } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const frame = matOf('#FFFFFF', { roughness: 0.8 });
+  /* 창틀 */
+  put(g, Geo.rb(0.12, height + 0.12, 0.16, 0.03), frame, -width / 2, sill + height / 2, 0.06);
+  put(g, Geo.rb(0.12, height + 0.12, 0.16, 0.03), frame, width / 2, sill + height / 2, 0.06);
+  put(g, Geo.rb(width + 0.16, 0.12, 0.16, 0.03), frame, 0, sill + height + 0.04, 0.06);
+  /* 창턱 (우드) */
+  put(g, Geo.rb(width + 0.34, 0.1, 0.34, 0.03), matOf(C.oak, { roughness: 0.82 }), 0, sill - 0.04, 0.1);
+
+  /* 블라인드 */
+  const blind = new THREE.Mesh(
+    Geo.plane(width - 0.1, height - 0.06),
+    new THREE.MeshStandardMaterial({
+      map: blindTexture(),
+      emissive: new THREE.Color('#FFFFFF'),
+      emissiveIntensity: 0.55,
+      roughness: 0.85,
+      side: THREE.DoubleSide,
+    })
+  );
+  blind.position.set(0, sill + height / 2, 0.02);
+  blind.castShadow = false;
+  g.add(blind);
+
+  /* 블라인드 줄 */
+  put(g, Geo.cyl(0.012, 0.012, height - 0.1, 6), matOf('#E8E8E4', { roughness: 0.9 }), -width * 0.22, sill + height / 2, 0.06);
+  put(g, Geo.cyl(0.012, 0.012, height - 0.1, 6), matOf('#E8E8E4', { roughness: 0.9 }), width * 0.22, sill + height / 2, 0.06);
+
+  parent.add(g);
+  return g;
 }
 
 /* ----------------------------------------------------------
@@ -550,7 +726,7 @@ function buildBase() {
 const BOOK_GEO = new RoundedBoxGeometry(1, 1, 1, 2, 0.05);
 
 function makeBook(parent, x, y, z, w, h, d, color, ry = 0, opts = {}) {
-  const mesh = new THREE.Mesh(BOOK_GEO, matOf(color, { roughness: 0.88 }));
+  const mesh = new THREE.Mesh(BOOK_GEO, matOf(color, { roughness: 0.86 }));
   mesh.scale.set(w, h, d);
   mesh.position.set(x, y, z);
   mesh.rotation.y = ry;
@@ -560,13 +736,12 @@ function makeBook(parent, x, y, z, w, h, d, color, ry = 0, opts = {}) {
   return mesh;
 }
 
-/* 책 더미 — 곳곳에 쌓인 알록달록한 책 */
 function makeBookStack(parent, x, y, z, opts = {}) {
   const { count = 4, size = 1, ry = 0, palette = BOOKS, spread = 0.05 } = opts;
   let yy = y;
   for (let i = 0; i < count; i += 1) {
-    const w = (0.48 + rnd() * 0.2) * size;
-    const d = (0.34 + rnd() * 0.14) * size;
+    const w = (0.46 + rnd() * 0.18) * size;
+    const d = (0.32 + rnd() * 0.14) * size;
     const h = (0.08 + rnd() * 0.035) * size;
     makeBook(
       parent,
@@ -578,62 +753,82 @@ function makeBookStack(parent, x, y, z, opts = {}) {
       d,
       pick(palette),
       ry + (rnd() - 0.5) * 0.35,
-      { shadow: false }
+      { shadow: true }
     );
     yy += h + 0.004;
   }
   return yy;
 }
 
-/* 펼쳐진 책 */
 function makeOpenBook(parent, x, y, z, ry = 0, scale = 1, coverColor = null) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.rotation.y = ry;
   g.scale.setScalar(scale);
-  const paper = matOf(C.paper, { roughness: 0.95 });
-  put(g, Geo.rb(0.78, 0.035, 0.54, 0.015), matOf(coverColor || pick(BOOKS), { roughness: 0.82 }), 0, 0.018, 0);
+  const paper = matOf('#FFFFFF', { roughness: 0.94 });
+  put(g, Geo.rb(0.78, 0.035, 0.54, 0.015), matOf(coverColor || pick(BOOKS), { roughness: 0.8 }), 0, 0.018, 0);
   put(g, Geo.rb(0.36, 0.03, 0.5, 0.01), paper, -0.19, 0.04, 0, 0, 0, -0.075);
   put(g, Geo.rb(0.36, 0.03, 0.5, 0.01), paper, 0.19, 0.04, 0, 0, 0, 0.075);
-  /* 글줄 */
   for (let i = 0; i < 5; i += 1) {
     const zz = -0.16 + i * 0.08;
-    put(g, Geo.rb(0.26, 0.008, 0.014, 0.004), matOf('#B9A98C', { roughness: 0.9 }), -0.19, 0.058, zz);
-    put(g, Geo.rb(0.26, 0.008, 0.014, 0.004), matOf('#B9A98C', { roughness: 0.9 }), 0.19, 0.058, zz);
+    put(g, Geo.rb(0.26, 0.008, 0.012, 0.004), matOf('#C9C4B8', { roughness: 0.9 }), -0.19, 0.058, zz);
+    put(g, Geo.rb(0.26, 0.008, 0.012, 0.004), matOf('#C9C4B8', { roughness: 0.9 }), 0.19, 0.058, zz);
   }
   parent.add(g);
   return g;
 }
 
-function makeMug(parent, x, y, z, color = '#E4D3B6') {
-  put(parent, Geo.cyl(0.105, 0.09, 0.17, 20), matOf(color, { roughness: 0.55 }), x, y, z);
-  const handle = put(parent, Geo.torus(0.075, 0.022, Math.PI * 1.5, 16), matOf(color, { roughness: 0.55 }), x + 0.1, y, z);
+function makeMug(parent, x, y, z, color = '#FFFFFF') {
+  put(parent, Geo.cyl(0.1, 0.088, 0.16, 20), matOf(color, { roughness: 0.5 }), x, y, z);
+  const handle = put(parent, Geo.torus(0.07, 0.021, Math.PI * 1.5, 16), matOf(color, { roughness: 0.5 }), x + 0.095, y, z);
   handle.rotation.z = -Math.PI / 2;
 }
 
-function makePlant(parent, x, z, scale = 1, potColor = C.terracotta) {
+/* 잎 넓은 화초 (몬스테라 느낌) */
+function makeBigPlant(parent, x, z, scale = 1, potColor = '#FFFFFF') {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.scale.setScalar(scale);
-  put(g, Geo.cyl(0.34, 0.26, 0.44, 22), matOf(potColor, { roughness: 0.88 }), 0, 0.22, 0);
-  put(g, Geo.cyl(0.36, 0.35, 0.08, 22), matOf(potColor, { roughness: 0.88 }), 0, 0.44, 0);
-  const leafMat = matOf('#6F8A5E', { roughness: 0.88 });
-  const leafMat2 = matOf('#87A070', { roughness: 0.88 });
-  put(g, Geo.ball(0.3, 18), leafMat, 0, 0.72, 0);
-  put(g, Geo.ball(0.22, 16), leafMat2, 0.22, 0.9, 0.08);
-  put(g, Geo.ball(0.19, 16), leafMat2, -0.2, 0.95, -0.06);
-  put(g, Geo.ball(0.16, 16), stdMat('#9BB184', { roughness: 0.85 }), 0.02, 1.12, 0.02);
+  put(g, Geo.cyl(0.42, 0.34, 0.52, 22), matOf(potColor, { roughness: 0.8 }), 0, 0.26, 0);
+  put(g, Geo.cyl(0.36, 0.36, 0.06, 22), matOf('#EDEBE4', { roughness: 0.9 }), 0, 0.52, 0);
+  const stems = [
+    [-0.12, 0.9, 0.05, -0.35, 1.05],
+    [0.16, 1.05, -0.08, 0.45, 1.15],
+    [0.02, 1.2, 0.12, 0.1, 1.35],
+    [-0.24, 1.0, -0.16, -0.55, 0.95],
+  ];
+  const leafMats = [matOf(C.leaf, { roughness: 0.82 }), matOf(C.leafLight, { roughness: 0.82 }), matOf(C.leafDark, { roughness: 0.82 })];
+  stems.forEach(([sx, sy, sz, tilt, size], i) => {
+    const stem = put(g, Geo.cyl(0.022, 0.026, sy, 8), matOf('#4E6B4A', { roughness: 0.85 }), sx, sy / 2 + 0.4, sz, 0, 0, -tilt * 0.25);
+    stem.castShadow = false;
+    const leaf = put(g, Geo.ball(size * 0.42, 16), leafMats[i % leafMats.length], sx * 1.5, sy + 0.42, sz, 0.2, i * 0.7, tilt * 0.5);
+    leaf.scale.set(1.5, 0.16, 1.05);
+  });
   parent.add(g);
   return g;
 }
 
-/* 러그 — 짜임 결이 있는 한 장의 천 (테두리 무늬 포함) */
+/* 작은 화분 */
+function makePlant(parent, x, z, scale = 1, potColor = '#FFFFFF') {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  put(g, Geo.cyl(0.22, 0.18, 0.3, 18), matOf(potColor, { roughness: 0.82 }), 0, 0.15, 0);
+  put(g, Geo.cyl(0.19, 0.19, 0.04, 18), matOf('#EFEDE6', { roughness: 0.9 }), 0, 0.3, 0);
+  put(g, Geo.ball(0.26, 16), matOf(C.leafLight, { roughness: 0.85 }), 0, 0.5, 0).scale.set(1, 0.8, 1);
+  put(g, Geo.ball(0.16, 14), matOf(C.leaf, { roughness: 0.85 }), 0.16, 0.66, 0.06);
+  put(g, Geo.ball(0.13, 12), matOf(C.leafLight, { roughness: 0.85 }), -0.15, 0.7, -0.05);
+  parent.add(g);
+  return g;
+}
+
+/* 러그 — 밝은 단색 + 얇은 테두리 */
 function rugCanvas(w, d, inner, border, accent, round = false) {
   const W = 440;
   const H = Math.max(150, Math.round((W * d) / w));
   return makeCanvasTexture(W, H, (ctx) => {
     ctx.clearRect(0, 0, W, H);
-    const m = Math.round(Math.min(W, H) * 0.1);
+    const m = Math.round(Math.min(W, H) * 0.07);
     if (round) {
       ctx.fillStyle = border;
       ctx.beginPath();
@@ -643,55 +838,28 @@ function rugCanvas(w, d, inner, border, accent, round = false) {
       ctx.beginPath();
       ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - m, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, Math.min(W, H) / 2 - m * 0.55, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = accent;
-      const n = 28;
-      for (let i = 0; i < n; i += 1) {
-        const a = (i / n) * Math.PI * 2;
-        const rr = Math.min(W, H) / 2 - m * 0.78;
-        ctx.beginPath();
-        ctx.arc(W / 2 + Math.cos(a) * rr, H / 2 + Math.sin(a) * rr, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
     } else {
       ctx.fillStyle = border;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = inner;
       ctx.fillRect(m, m, W - 2 * m, H - 2 * m);
       ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.5;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(m + 9, m + 9, W - 2 * m - 18, H - 2 * m - 18);
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(m + 8, m + 8, W - 2 * m - 16, H - 2 * m - 16);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = accent;
-      const n = Math.max(6, Math.round(W / 32));
-      for (let i = 0; i < n; i += 1) {
-        const t = (i + 0.5) / n;
-        ctx.beginPath();
-        ctx.arc(t * W, m * 0.52, 3.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(t * W, H - m * 0.52, 3.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
-    /* 천의 씨실·날실 결 */
-    ctx.globalAlpha = 0.06;
-    ctx.strokeStyle = '#3A2418';
+    /* 파일 결 */
+    ctx.globalAlpha = 0.05;
+    ctx.strokeStyle = '#5C6066';
     ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 6) {
+    for (let x = 0; x < W; x += 7) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, H);
       ctx.stroke();
     }
-    for (let y = 0; y < H; y += 6) {
+    for (let y = 0; y < H; y += 7) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
@@ -701,18 +869,37 @@ function rugCanvas(w, d, inner, border, accent, round = false) {
   });
 }
 
-function makeRug(parent, x, z, w, d, inner, border, accent = '#8E5F49', opts = {}) {
+function makeRug(parent, x, z, w, d, inner, border, accent = '#D8D4CB', opts = {}) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   if (opts.rotY) g.rotation.y = opts.rotY;
-  const edge = new THREE.Mesh(Geo.rb(w, 0.022, d, 0.1), stdMat(border, { roughness: 0.98 }));
+  const edge = new THREE.Mesh(Geo.rb(w, 0.02, d, 0.1), matOf(border, { roughness: 0.96 }));
+  edge.position.y = 0.011;
+  edge.receiveShadow = true;
+  g.add(edge);
+  const face = new THREE.Mesh(
+    Geo.plane(w - 0.04, d - 0.04),
+    new THREE.MeshStandardMaterial({ map: rugCanvas(w, d, inner, border, accent), roughness: 0.95, transparent: true })
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.024;
+  face.receiveShadow = true;
+  g.add(face);
+  parent.add(g);
+  return g;
+}
+
+function makeRoundRug(parent, x, z, r, inner, border, accent = '#D8D4CB') {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const edge = new THREE.Mesh(Geo.circle(r, 56), matOf(border, { roughness: 0.96 }));
+  edge.rotation.x = -Math.PI / 2;
   edge.position.y = 0.012;
   edge.receiveShadow = true;
   g.add(edge);
-  const tex = rugCanvas(w, d, inner, border, accent);
   const face = new THREE.Mesh(
-    Geo.plane(w - 0.04, d - 0.04),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, transparent: true })
+    Geo.plane(r * 2 - 0.05, r * 2 - 0.05),
+    new THREE.MeshStandardMaterial({ map: rugCanvas(r * 2, r * 2, inner, border, accent, true), roughness: 0.95, transparent: true })
   );
   face.rotation.x = -Math.PI / 2;
   face.position.y = 0.026;
@@ -722,194 +909,137 @@ function makeRug(parent, x, z, w, d, inner, border, accent = '#8E5F49', opts = {
   return g;
 }
 
-/* 러그 (원형) */
-function makeRoundRug(parent, x, z, r, inner, border, accent = '#C79A42') {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const edge = new THREE.Mesh(Geo.circle(r, 56), stdMat(border, { roughness: 0.98 }));
-  edge.rotation.x = -Math.PI / 2;
-  edge.position.y = 0.014;
-  edge.receiveShadow = true;
-  g.add(edge);
-  const tex = rugCanvas(r * 2, r * 2, inner, border, accent, true);
-  const face = new THREE.Mesh(
-    Geo.plane(r * 2 - 0.05, r * 2 - 0.05),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, transparent: true })
-  );
-  face.rotation.x = -Math.PI / 2;
-  face.position.y = 0.028;
-  face.receiveShadow = true;
-  g.add(face);
-  parent.add(g);
-  return g;
-}
-
-/* 도서관 스탠드 — 초록 갓 뱅커스 램프 */
-function makeBankerLamp(parent, x, y, z, opts = {}) {
-  const { light = 0, rotY = 0, shade = C.glassGreen, scale = 1 } = opts;
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.rotation.y = rotY;
-  g.scale.setScalar(scale);
-  const brass = matOf(C.brass, { roughness: 0.36, metalness: 0.5 });
-  put(g, Geo.rb(0.36, 0.05, 0.26, 0.03), brass, 0, 0.025, 0);
-  put(g, Geo.cyl(0.028, 0.028, 0.3, 10), brass, 0, 0.18, -0.03);
-  put(g, Geo.cyl(0.05, 0.05, 0.05, 12), brass, 0, 0.34, -0.03);
-  const shadeM = matOf(shade, { roughness: 0.34, metalness: 0.15, emissive: shade, emissiveIntensity: 0.16, side: THREE.DoubleSide });
-  put(g, Geo.rb(0.5, 0.15, 0.3, 0.07), shadeM, 0.05, 0.42, 0);
-  const glow = put(
-    g,
-    Geo.rb(0.4, 0.035, 0.22, 0.02),
-    new THREE.MeshStandardMaterial({ color: '#FFF4D8', emissive: '#FFD79B', emissiveIntensity: 1.5, roughness: 0.5 }),
-    0.05,
-    0.34,
-    0
-  );
-  glow.castShadow = false;
-  makeGlow(g, 0.05, 0.3, 0.02, 1.0, 0.34);
-  if (light > 0) {
-    const pl = new THREE.PointLight(0xFFC98E, light, 4.2, 2);
-    pl.position.set(0.05, 0.26, 0.06);
-    g.add(pl);
-  }
-  parent.add(g);
-  return g;
-}
-
-/* 플로어 스탠드 */
-function makeFloorLamp(parent, x, z, opts = {}) {
-  const { light = 6, shade = '#F2DFBE' } = opts;
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const brass = matOf(C.brass, { roughness: 0.4, metalness: 0.45 });
-  put(g, Geo.cyl(0.3, 0.34, 0.07, 20), brass, 0, 0.04, 0);
-  put(g, Geo.cyl(0.045, 0.05, 2.1, 12), brass, 0, 1.1, 0);
-  put(g, Geo.cone(0.5, 0.52, 24, true), matOf(shade, { roughness: 0.9, side: THREE.DoubleSide }), 0, 2.35, 0);
-  put(g, Geo.cyl(0.16, 0.16, 0.06, 14), brass, 0, 2.62, 0);
-  const bulb = put(
-    g,
-    Geo.ball(0.13, 14),
-    new THREE.MeshStandardMaterial({ color: '#FFF6DC', emissive: '#FFDAA0', emissiveIntensity: 1.4, roughness: 0.4 }),
-    0,
-    2.18,
-    0
-  );
-  bulb.castShadow = false;
-  makeGlow(g, 0, 2.2, 0, 2.1, 0.4);
-  if (light > 0) {
-    const pl = new THREE.PointLight(0xFFCF9A, light, 10, 2);
-    pl.position.set(0, 2.1, 0);
-    g.add(pl);
-  }
-  parent.add(g);
-  return g;
-}
-
-/* 펜던트 조명 */
-function makePendantLamp(parent, x, z, opts = {}) {
-  const { y = 4.0, top = 5.5, light = 10, dist = 15, shade = '#EAD5AF' } = opts;
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const brass = matOf(C.brass, { roughness: 0.42, metalness: 0.4 });
-  put(g, Geo.cyl(0.014, 0.014, top - y, 8), matOf(C.walnutDeep, { roughness: 0.7 }), 0, (top + y) / 2, 0);
-  put(g, Geo.cyl(0.06, 0.04, 0.1, 12), brass, 0, y + 0.44, 0);
-  put(g, Geo.cone(0.62, 0.52, 28, true), matOf(shade, { roughness: 0.92, side: THREE.DoubleSide }), 0, y + 0.2, 0);
-  put(g, Geo.torus(0.60, 0.03, Math.PI * 2, 26), brass, 0, y + 0.46, 0).rotation.x = Math.PI / 2;
-  const bulb = put(
-    g,
-    Geo.ball(0.13, 14),
-    new THREE.MeshStandardMaterial({ color: '#FFF6DC', emissive: '#FFD79B', emissiveIntensity: 1.5, roughness: 0.4 }),
-    0,
-    y,
-    0
-  );
-  bulb.castShadow = false;
-  makeGlow(g, 0, y + 0.02, 0, 2.4, 0.36);
-  if (light > 0) {
-    const pl = new THREE.PointLight(0xFFCB92, light, dist, 2);
-    pl.position.set(0, y - 0.05, 0);
-    g.add(pl);
-  }
-  parent.add(g);
-  return g;
-}
-
-/* 아치형 창문 — 안쪽에서 보이는 따뜻한 오후 풍경 */
-function makeArchWindow(parent, x, z, opts = {}) {
-  const { width = 4.2, sill = 0.95, height = 2.8, rotY = 0, curtains = false, mullions = true, view = true } = opts;
+/* 원목 2단 스텝 스툴 */
+function makeStepStool(parent, x, z, rotY = 0) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
-
-  const frame = matOf(C.walnut, { roughness: 0.8 });
-  const trim = matOf(C.oakLight, { roughness: 0.82 });
-  const r = width / 2;
-  const rectH = Math.max(0.6, height - r);
-
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#FFE6BA'),
-    emissive: new THREE.Color('#FFC987'),
-    emissiveIntensity: 0.62,
-    roughness: 0.42,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.92,
+  const wood = matOf(C.oak, { roughness: 0.8 });
+  const woodDeep = matOf(C.oakDeep, { roughness: 0.82 });
+  /* 옆판 두 장 */
+  [-0.36, 0.36].forEach((px) => {
+    put(g, Geo.rb(0.07, 0.62, 0.5, 0.02), woodDeep, px, 0.31, 0);
+    put(g, Geo.rb(0.07, 0.3, 0.42, 0.02), woodDeep, px, 0.15, 0.42);
+    put(g, Geo.rb(0.07, 0.32, 0.28, 0.02), woodDeep, px, 0.78, -0.16);
   });
-  const rectGlass = put(g, Geo.plane(width - 0.22, rectH), glassMat, 0, sill + rectH / 2, 0.015);
-  rectGlass.castShadow = false;
-  const topGlass = put(g, Geo.circleArc(r - 0.11, 30, 0, Math.PI), glassMat, 0, sill + rectH, 0.015);
-  topGlass.castShadow = false;
+  /* 두 단 */
+  put(g, Geo.rb(0.66, 0.06, 0.42, 0.02), wood, 0, 0.3, 0.28);
+  put(g, Geo.rb(0.66, 0.06, 0.34, 0.02), wood, 0, 0.62, -0.1);
+  /* 손잡이 홈 */
+  put(g, Geo.rb(0.2, 0.02, 0.06, 0.01), matOf('#D3B183', { roughness: 0.85 }), 0, 0.62, -0.1);
+  parent.add(g);
+  return g;
+}
 
-  /* 창 안쪽 풍경 — 언덕 · 해 · 구름 (유리 앞쪽에 얇게 얹어 어느 각도에서도 보이게) */
-  const hillFar = matOf('#C8A470', { roughness: 0.95, emissive: '#B98A55', emissiveIntensity: 0.2 });
-  const hillNear = matOf('#B08F5E', { roughness: 0.95, emissive: '#A47B48', emissiveIntensity: 0.18 });
-  const sunMat = new THREE.MeshStandardMaterial({ color: '#FFEFC0', emissive: '#FFD98A', emissiveIntensity: 1.1, roughness: 0.6, side: THREE.DoubleSide });
-  const cloudMat = matOf('#FFF3D8', { roughness: 1, emissive: '#FFE9C4', emissiveIntensity: 0.3 });
+/* 화이트 공기청정기 */
+function makeAirPurifier(parent, x, z, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  put(g, Geo.rb(0.62, 1.05, 0.5, 0.14), matOf('#FFFFFF', { roughness: 0.72 }), 0, 0.52, 0);
+  put(g, Geo.rb(0.64, 0.06, 0.52, 0.04), matOf('#F2F1ED', { roughness: 0.8 }), 0, 1.06, 0);
+  /* 앞면 홈 · 표시창 */
+  put(g, Geo.rb(0.4, 0.5, 0.03, 0.02), matOf('#F3F2EE', { roughness: 0.9 }), 0, 0.5, 0.26);
+  const ring = put(g, Geo.torus(0.1, 0.016, Math.PI * 2, 24), matOf('#D7DBDD', { roughness: 0.6 }), 0, 0.88, 0.27);
+  ring.castShadow = false;
+  put(g, Geo.circle(0.055, 20), new THREE.MeshStandardMaterial({ color: '#CFE7E0', emissive: '#9FD8C8', emissiveIntensity: 0.7, roughness: 0.5 }), 0, 0.88, 0.275);
+  /* 바닥 다리 */
+  [[-0.24, -0.18], [0.24, -0.18], [-0.24, 0.18], [0.24, 0.18]].forEach(([px, pz]) => {
+    put(g, Geo.cyl(0.035, 0.035, 0.1, 8), matOf('#E9E8E4', { roughness: 0.8 }), px, 0.05, pz);
+  });
+  parent.add(g);
+  return g;
+}
 
-  if (view) {
-    put(g, Geo.ball(r * 0.66, 18), hillFar, -r * 0.24, sill + 0.05, 0.035).scale.set(1.9, 0.4, 0.08);
-    put(g, Geo.ball(r * 0.46, 16), hillNear, r * 0.28, sill + 0.03, 0.045).scale.set(1.7, 0.34, 0.07);
-    put(g, Geo.circle(0.26, 22), sunMat, r * 0.42, sill + rectH * 0.56, 0.045);
-    put(g, Geo.ball(0.2, 14), cloudMat, -r * 0.3, sill + rectH * 0.68, 0.05).scale.set(1.7, 0.6, 0.06);
-    put(g, Geo.ball(0.13, 12), cloudMat, -r * 0.1, sill + rectH * 0.72, 0.05).scale.set(1.5, 0.6, 0.06);
+/* 회색 사무용 의자 */
+function makeChair(parent, x, z, rotY = 0, opts = {}) {
+  const { seat = '#B7BCC1', frame = '#E4E5E6' } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const fabric = matOf(seat, { roughness: 0.92 });
+  const metal = matOf(frame, { roughness: 0.6, metalness: 0.15 });
+  /* 발판 다리 */
+  for (let i = 0; i < 5; i += 1) {
+    const a = (i / 5) * Math.PI * 2;
+    put(g, Geo.capsule(0.028, 0.34), metal, Math.cos(a) * 0.2, 0.12, Math.sin(a) * 0.2, 0, -a, Math.PI / 2 - 0.25);
   }
+  put(g, Geo.cyl(0.05, 0.05, 0.26, 10), metal, 0, 0.24, 0);
+  /* 좌판 */
+  put(g, Geo.rb(0.52, 0.1, 0.48, 0.07), fabric, 0, 0.44, 0);
+  put(g, Geo.rb(0.5, 0.05, 0.44, 0.05), matOf('#C6CACD', { roughness: 0.92 }), 0, 0.49, 0);
+  /* 등판 */
+  put(g, Geo.rb(0.48, 0.56, 0.08, 0.07), fabric, 0, 0.76, -0.21, -0.12);
+  /* 팔걸이 */
+  [-0.28, 0.28].forEach((px) => {
+    put(g, Geo.rb(0.05, 0.2, 0.05, 0.02), metal, px, 0.56, -0.02);
+    put(g, Geo.rb(0.07, 0.045, 0.3, 0.02), metal, px, 0.67, 0.05);
+  });
+  parent.add(g);
+  return g;
+}
 
-  /* 창틀 */
-  put(g, Geo.rb(0.17, rectH + 0.1, 0.22, 0.05), frame, -r, sill + rectH / 2, 0.04);
-  put(g, Geo.rb(0.17, rectH + 0.1, 0.22, 0.05), frame, r, sill + rectH / 2, 0.04);
-  put(g, Geo.torus(r, 0.075, Math.PI, 32), frame, 0, sill + rectH, 0.04);
-  put(g, Geo.rb(width + 0.5, 0.18, 0.46, 0.06), trim, 0, sill - 0.04, 0.08);
-  if (mullions) {
-    [1, -1].forEach((side) => {
-      put(g, Geo.rb(0.055, rectH + r * 0.62, 0.07, 0.02), frame, 0, sill + rectH * 0.5, 0.05 * side);
-      put(g, Geo.rb(width - 0.3, 0.05, 0.07, 0.02), frame, 0, sill + rectH * 0.52, 0.05 * side);
-      put(g, Geo.torus(r * 0.5, 0.045, Math.PI, 20), frame, 0, sill + rectH - r * 0.02, 0.05 * side);
-    });
-  }
-  if (curtains) {
-    const curtain = matOf('#E2CDA6', { roughness: 0.97 });
-    put(g, Geo.rb(0.34, height + 0.08, 0.22, 0.14), curtain, -r - 0.22, sill + height / 2 - 0.02, 0.13);
-    put(g, Geo.rb(0.34, height + 0.08, 0.22, 0.14), curtain, r + 0.22, sill + height / 2 - 0.02, 0.13);
-    put(g, Geo.cyl(0.035, 0.035, width + 1.0, 10), matOf(C.brass, { roughness: 0.45, metalness: 0.4 }), 0, sill + height + 0.06, 0.13, 0, 0, Math.PI / 2);
+/* 흰 상판 + 우드 엣지 테이블 */
+function makeTable(parent, x, z, w, d, h = 1.28, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  put(g, Geo.rb(w, 0.09, d, 0.03), matOf('#FFFFFF', { roughness: 0.62 }), 0, h, 0);
+  put(g, Geo.rb(w, 0.035, 0.05, 0.012), matOf(C.oak, { roughness: 0.8 }), 0, h + 0.005, d / 2 - 0.01);
+  put(g, Geo.rb(w, 0.035, 0.05, 0.012), matOf(C.oak, { roughness: 0.8 }), 0, h + 0.005, -d / 2 + 0.01);
+  [[-w / 2 + 0.18, -d / 2 + 0.16], [w / 2 - 0.18, -d / 2 + 0.16], [-w / 2 + 0.18, d / 2 - 0.16], [w / 2 - 0.18, d / 2 - 0.16]].forEach(([px, pz]) => {
+    put(g, Geo.cyl(0.045, 0.05, h - 0.05, 10), matOf('#EFEFEC', { roughness: 0.7 }), px, (h - 0.05) / 2, pz);
+  });
+  parent.add(g);
+  return g;
+}
+
+/* 흰 원형 테이블 */
+function makeRoundTable(parent, x, z, r = 1.5, h = 1.24) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  put(g, Geo.cyl(r, r, 0.09, 44), matOf('#FFFFFF', { roughness: 0.62 }), 0, h, 0);
+  put(g, Geo.cyl(r + 0.02, r + 0.02, 0.035, 44), matOf(C.oak, { roughness: 0.8 }), 0, h - 0.05, 0);
+  put(g, Geo.cyl(0.14, 0.2, h - 0.1, 20), matOf('#EDEDE9', { roughness: 0.7 }), 0, (h - 0.1) / 2, 0);
+  put(g, Geo.cyl(r * 0.42, r * 0.46, 0.06, 28), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.03, 0);
+  parent.add(g);
+  return g;
+}
+
+/* 흰 선반장(낮은 서가) */
+function makeLowShelf(parent, x, z, w, h, d, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const white = matOf('#FFFFFF', { roughness: 0.84 });
+  put(g, Geo.rb(w, h, 0.08, 0.03), matOf(C.shelfBack, { roughness: 0.9 }), 0, h / 2, -d / 2 + 0.05);
+  put(g, Geo.rb(0.1, h, d, 0.03), white, -w / 2 + 0.05, h / 2, 0);
+  put(g, Geo.rb(0.1, h, d, 0.03), white, w / 2 - 0.05, h / 2, 0);
+  put(g, Geo.rb(w + 0.08, 0.08, d + 0.08, 0.03), white, 0, h, 0);
+  put(g, Geo.rb(w, 0.07, d, 0.02), white, 0, 0.045, 0);
+  const rows = Math.max(2, Math.round(h / 0.55));
+  const gap = (h - 0.22) / rows;
+  for (let r = 0; r < rows; r += 1) {
+    const y = 0.12 + r * gap;
+    put(g, Geo.rb(w - 0.16, 0.06, d - 0.06, 0.02), white, 0, y, 0.02);
+    fillShelfRow(g, -w / 2 + 0.14, w / 2 - 0.14, y + 0.035, d - 0.1, gap);
   }
   parent.add(g);
   return g;
 }
 
-/* 키 큰 원목 책장 */
+/* 키 큰 흰 책장 */
 function buildBookcase(parent, opt = {}) {
   const o = Object.assign(
     {
       x: 0,
       z: 0,
       width: 6,
-      height: 3.6,
-      depth: 0.8,
-      rows: 4,
+      height: 3.5,
+      depth: 0.7,
+      rows: 5,
       rotY: 0,
-      bayTarget: 3.0,
-      tone: C.oakDeep,
-      backTone: '#4A2E1B',
+      bayTarget: 2.1,
       decor: true,
     },
     opt
@@ -919,95 +1049,77 @@ function buildBookcase(parent, opt = {}) {
   g.rotation.y = o.rotY;
   parent.add(g);
 
-  const frameM = matOf(o.tone, { roughness: 0.86 });
-  const frameM2 = matOf(C.oak, { roughness: 0.88 });
-  put(g, Geo.rb(o.width, o.height, 0.12, 0.04), matOf(o.backTone, { roughness: 0.94 }), 0, o.height / 2, -o.depth / 2 + 0.07);
-  put(g, Geo.rb(0.18, o.height + 0.14, o.depth, 0.05), frameM, -o.width / 2 + 0.09, o.height / 2 + 0.07, 0);
-  put(g, Geo.rb(0.18, o.height + 0.14, o.depth, 0.05), frameM, o.width / 2 - 0.09, o.height / 2 + 0.07, 0);
-  put(g, Geo.rb(o.width + 0.26, 0.18, o.depth + 0.14, 0.06), frameM2, 0, o.height + 0.09, 0.03);
-  put(g, Geo.rb(o.width + 0.1, 0.2, o.depth + 0.06, 0.06), frameM2, 0, 0.1, 0.01);
+  const white = matOf('#FFFFFF', { roughness: 0.84 });
+  const back = matOf(C.shelfBack, { roughness: 0.92 });
+  put(g, Geo.rb(o.width, o.height, 0.08, 0.03), back, 0, o.height / 2, -o.depth / 2 + 0.05);
+  put(g, Geo.rb(0.12, o.height + 0.06, o.depth, 0.04), white, -o.width / 2 + 0.06, o.height / 2 + 0.03, 0);
+  put(g, Geo.rb(0.12, o.height + 0.06, o.depth, 0.04), white, o.width / 2 - 0.06, o.height / 2 + 0.03, 0);
+  put(g, Geo.rb(o.width + 0.14, 0.1, o.depth + 0.08, 0.03), white, 0, o.height + 0.05, 0.01);
+  put(g, Geo.rb(o.width + 0.06, 0.12, o.depth + 0.04, 0.03), white, 0, 0.06, 0.01);
 
-  const innerW = o.width - 0.36;
+  const innerW = o.width - 0.24;
   const bays = Math.max(1, Math.round(o.width / o.bayTarget));
   const bayW = innerW / bays;
   for (let i = 1; i < bays; i += 1) {
-    put(g, Geo.rb(0.1, o.height - 0.26, o.depth - 0.14, 0.03), frameM, -innerW / 2 + i * bayW, o.height / 2, 0.02);
+    put(g, Geo.rb(0.06, o.height - 0.2, o.depth - 0.1, 0.02), white, -innerW / 2 + i * bayW, o.height / 2, 0.02);
   }
-
-  const usable = o.height - 0.34;
+  const usable = o.height - 0.26;
   const gap = usable / o.rows;
   for (let r = 0; r < o.rows; r += 1) {
-    const y = 0.2 + r * gap;
-    put(g, Geo.rb(innerW + 0.06, 0.075, o.depth - 0.08, 0.025), frameM2, 0, y, 0.01);
+    const y = 0.14 + r * gap;
+    put(g, Geo.rb(innerW + 0.04, 0.055, o.depth - 0.06, 0.02), white, 0, y, 0.01);
     for (let b = 0; b < bays; b += 1) {
-      const left = -innerW / 2 + b * bayW + 0.09;
-      const right = left + bayW - 0.18;
-      fillShelfRow(g, left, right, y + 0.038, o.depth, gap);
+      const left = -innerW / 2 + b * bayW + 0.07;
+      const right = left + bayW - 0.14;
+      fillShelfRow(g, left, right, y + 0.028, o.depth, gap);
     }
   }
 
-  /* 책장 위 소품 */
   if (o.decor) {
-    makeBookStack(g, -o.width * 0.32, o.height + 0.2, 0.02, { count: 3, size: 0.85, palette: BOOKS });
-    makeMug(g, o.width * 0.3, o.height + 0.28, 0.02, '#C08E5E');
+    makeBookStack(g, -o.width * 0.3, o.height + 0.1, 0.02, { count: 3, size: 0.8 });
+    makePlant(g, o.width * 0.28, 0.02, 0.5);
+    g.children[g.children.length - 1].position.y = o.height + 0.1;
   }
   return g;
 }
 
 function fillShelfRow(g, left, right, y, depth, gap) {
-  const maxH = Math.min(0.6, gap - 0.16);
-  const zFront = depth / 2 - 0.04;
+  const maxH = Math.min(0.44, gap - 0.1);
+  const zFront = depth / 2 - 0.03;
   let x = left;
-  while (x < right - 0.14) {
+  while (x < right - 0.1) {
     const roll = rnd();
-    if (roll < 0.07) {
-      x += 0.12 + rnd() * 0.12;
+    if (roll < 0.05) {
+      x += 0.08 + rnd() * 0.1;
       continue;
     }
-    if (roll < 0.17) {
-      /* 눕혀 쌓은 책 */
-      const sw = 0.32 + rnd() * 0.12;
-      const sd = 0.26 + rnd() * 0.08;
+    if (roll < 0.12) {
+      /* 앞면을 보여 주는 책 (표지 진열) */
+      const sw = 0.3 + rnd() * 0.08;
+      const sh = Math.min(maxH, 0.3 + rnd() * 0.08);
+      makeBook(g, x + sw / 2, y + sh / 2, zFront - 0.1, sw, sh, 0.06, pick(BOOKS), 0, { shadow: false });
+      x += sw + 0.05;
+      continue;
+    }
+    if (roll < 0.19) {
+      const sw = 0.26 + rnd() * 0.1;
+      const sd = 0.22 + rnd() * 0.06;
       const n = 2 + Math.floor(rnd() * 3);
-      let yy = y + 0.015;
+      let yy = y + 0.012;
       for (let i = 0; i < n; i += 1) {
-        const h = 0.06 + rnd() * 0.03;
-        makeBook(g, x + sw / 2, yy + h / 2, zFront - sd / 2, sw, h, sd, pick(BOOKS), (rnd() - 0.5) * 0.14, { shadow: false });
+        const h = 0.055 + rnd() * 0.025;
+        makeBook(g, x + sw / 2, yy + h / 2, zFront - sd / 2, sw, h, sd, pick(BOOKS), (rnd() - 0.5) * 0.12, { shadow: false });
         yy += h;
       }
-      x += sw + 0.07;
+      x += sw + 0.05;
       continue;
     }
-    const w = 0.19 + rnd() * 0.14;
-    const h = Math.max(0.28, Math.min(maxH, 0.4 + rnd() * 0.2));
-    const d = 0.26 + rnd() * 0.08;
-    makeBook(g, x + w / 2, y + h / 2, zFront - d / 2, w, h, d, pick(BOOKS), (rnd() - 0.5) * 0.03, { shadow: false });
-    x += w + 0.016;
+    const w = 0.075 + rnd() * 0.075;
+    const h = Math.max(0.24, Math.min(maxH, 0.3 + rnd() * 0.14));
+    const d = 0.2 + rnd() * 0.06;
+    makeBook(g, x + w / 2, y + h / 2, zFront - d / 2, w, h, d, pick(BOOKS), (rnd() - 0.5) * 0.02, { shadow: false });
+    x += w + 0.008;
   }
-}
-
-/* 사다리 (책장에 기대어) */
-function makeLadder(parent, x, z, opts = {}) {
-  const { height = 3.3, rotY = 0, lean = -0.2, color = C.oakLight } = opts;
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.set(0, rotY, 0);
-  const body = new THREE.Group();
-  body.rotation.x = lean;
-  g.add(body);
-  const m = matOf(color, { roughness: 0.86 });
-  put(body, Geo.rb(0.075, height, 0.075, 0.02), m, -0.31, height / 2, 0);
-  put(body, Geo.rb(0.075, height, 0.075, 0.02), m, 0.31, height / 2, 0);
-  for (let i = 0; i < 8; i += 1) {
-    put(body, Geo.cyl(0.032, 0.032, 0.66, 8), m, 0, 0.28 + i * (height - 0.4) / 7, 0, 0, 0, Math.PI / 2);
-  }
-  /* 바퀴 */
-  [-0.31, 0.31].forEach((px) => {
-    const w = put(body, Geo.cyl(0.055, 0.055, 0.05, 12), matOf(C.brass, { roughness: 0.5, metalness: 0.3 }), px, 0.05, 0, 0, 0, Math.PI / 2);
-    w.castShadow = false;
-  });
-  parent.add(g);
-  return g;
 }
 
 /* 지구본 */
@@ -1015,256 +1127,224 @@ function makeGlobe(parent, x, y, z, s = 1) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   g.scale.setScalar(s);
-  const ocean = matOf('#4F7C86', { roughness: 0.5 });
-  const land = matOf('#C7A96B', { roughness: 0.82 });
-  put(g, Geo.cyl(0.11, 0.15, 0.06, 16), matOf(C.walnut, { roughness: 0.8 }), 0, 0.03, 0);
-  put(g, Geo.cyl(0.026, 0.03, 0.16, 10), matOf(C.brass, { roughness: 0.4, metalness: 0.45 }), 0, 0.13, 0);
+  const ocean = matOf('#7FA9C4', { roughness: 0.5 });
+  const land = matOf('#A8C48F', { roughness: 0.8 });
+  put(g, Geo.cyl(0.11, 0.15, 0.06, 16), matOf('#E9E7E1', { roughness: 0.8 }), 0, 0.03, 0);
+  put(g, Geo.cyl(0.024, 0.028, 0.16, 10), matOf('#CFD3D5', { roughness: 0.5, metalness: 0.3 }), 0, 0.13, 0);
   put(g, Geo.ball(0.3, 26), ocean, 0, 0.44, 0);
   put(g, Geo.ball(0.12, 16), land, 0.12, 0.56, 0.15).scale.set(1.15, 0.8, 0.8);
   put(g, Geo.ball(0.08, 14), land, -0.06, 0.42, 0.24).scale.set(1.2, 1.5, 0.7);
   put(g, Geo.ball(0.075, 12), land, 0.19, 0.36, -0.13).scale.set(0.9, 1.2, 0.9);
   put(g, Geo.ball(0.055, 12), land, -0.2, 0.52, -0.1).scale.set(1.4, 0.9, 0.8);
-  put(g, Geo.ball(0.045, 10), land, 0.05, 0.27, -0.24).scale.set(1.1, 1.0, 0.7);
-  const ring = put(g, Geo.torus(0.34, 0.02, Math.PI * 2, 30), matOf(C.brassLight, { roughness: 0.35, metalness: 0.5 }), 0, 0.44, 0);
+  const ring = put(g, Geo.torus(0.34, 0.018, Math.PI * 2, 30), matOf('#D3D7D9', { roughness: 0.4, metalness: 0.35 }), 0, 0.44, 0);
   ring.rotation.set(0.2, 0.35, 0);
   parent.add(g);
   return g;
 }
 
-/* 책 수레 */
-function makeCart(parent, x, z, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const wood = matOf(C.oakDeep, { roughness: 0.86 });
-  const wood2 = matOf(C.oakLight, { roughness: 0.88 });
-  put(g, Geo.rb(1.5, 0.06, 0.78, 0.03), wood2, 0, 0.52, 0);
-  put(g, Geo.rb(1.5, 0.06, 0.78, 0.03), wood2, 0, 1.0, 0);
-  [[-0.7, -0.34], [0.7, -0.34], [-0.7, 0.34], [0.7, 0.34]].forEach(([px, pz]) => {
-    put(g, Geo.cyl(0.034, 0.034, 1.14, 8), wood, px, 0.6, pz);
-  });
-  put(g, Geo.rb(1.5, 0.05, 0.05, 0.02), wood, 0, 1.16, -0.34);
-  put(g, Geo.rb(1.5, 0.05, 0.05, 0.02), wood, 0, 1.16, 0.34);
-  fillShelfRow(g, -0.66, 0.66, 0.55, 0.4, 0.44);
-  fillShelfRow(g, -0.66, 0.4, 1.03, 0.4, 0.44);
-  makeBookStack(g, 0.46, 1.03, 0, { count: 2, size: 0.7 });
-  [[-0.62, -0.3], [0.62, -0.3], [-0.62, 0.3], [0.62, 0.3]].forEach(([px, pz]) => {
-    const wheel = put(g, Geo.cyl(0.085, 0.085, 0.055, 14), matOf('#3E2A1C', { roughness: 0.7 }), px, 0.085, pz, 0, 0, Math.PI / 2);
-    wheel.castShadow = false;
-  });
-  parent.add(g);
-  return g;
-}
-
-/* 1인 암체어 */
-function makeArmchair(parent, x, z, rotY = 0, fabric = C.burgundy) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const cloth = matOf(fabric, { roughness: 0.94 });
-  const clothSoft = matOf('#95605A', { roughness: 0.94 });
-  const wood = matOf(C.walnut, { roughness: 0.84 });
-  put(g, Geo.rb(1.5, 0.42, 1.34, 0.18), cloth, 0, 0.6, 0);
-  put(g, Geo.rb(1.34, 0.18, 1.14, 0.12), clothSoft, 0, 0.86, 0.06);
-  put(g, Geo.rb(1.5, 1.0, 0.34, 0.16), cloth, 0, 1.16, -0.62);
-  put(g, Geo.rb(0.28, 0.5, 1.32, 0.12), cloth, -0.85, 0.9, 0);
-  put(g, Geo.rb(0.28, 0.5, 1.32, 0.12), cloth, 0.85, 0.9, 0);
-  put(g, Geo.rb(0.42, 0.12, 0.92, 0.05), matOf(C.mustard, { roughness: 0.94 }), -0.85, 1.14, 0.12);
-  [[-0.6, 0.5], [0.6, 0.5], [-0.6, -0.5], [0.6, -0.5]].forEach(([px, pz]) => {
-    put(g, Geo.cyl(0.06, 0.075, 0.42, 10), wood, px, 0.2, pz);
-  });
-  parent.add(g);
-  return g;
-}
-
-/* 낮은 서가 (콘솔) */
-function makeLowShelf(parent, x, z, w, h, d, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const wood = matOf(C.oakDeep, { roughness: 0.86 });
-  const wood2 = matOf(C.oakLight, { roughness: 0.88 });
-  put(g, Geo.rb(w, h, 0.1, 0.04), matOf('#4A2E1B', { roughness: 0.95 }), 0, h / 2, -d / 2 + 0.06);
-  put(g, Geo.rb(0.13, h, d, 0.04), wood, -w / 2 + 0.065, h / 2, 0);
-  put(g, Geo.rb(0.13, h, d, 0.04), wood, w / 2 - 0.065, h / 2, 0);
-  put(g, Geo.rb(w + 0.12, 0.1, d + 0.12, 0.04), wood2, 0, h, 0);
-  const rows = 2;
-  const gap = (h - 0.32) / rows;
-  for (let r = 0; r < rows; r += 1) {
-    const y = 0.24 + r * gap;
-    put(g, Geo.rb(w - 0.16, 0.06, d - 0.06, 0.02), wood2, 0, y, 0.02);
-    fillShelfRow(g, -w / 2 + 0.16, w / 2 - 0.16, y + 0.04, d - 0.12, gap);
-  }
-  parent.add(g);
-  return g;
-}
-
-/* 독서대 */
-function makeLectern(parent, x, z, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  const wood = matOf(C.oakDeep, { roughness: 0.86 });
-  put(g, Geo.cyl(0.34, 0.4, 0.08, 18), wood, 0, 0.04, 0);
-  put(g, Geo.cyl(0.055, 0.07, 1.08, 12), wood, 0, 0.58, 0);
-  const top = put(g, Geo.rb(0.92, 0.08, 0.72, 0.03), matOf(C.oakLight, { roughness: 0.85 }), 0, 1.14, 0, -0.32);
-  makeOpenBook(g, 0, 1.2, 0.02, 0, 0.9).rotation.x = -0.32;
-  put(g, Geo.rb(0.9, 0.06, 0.06, 0.02), wood, 0, 1.06, 0.32);
-  top.castShadow = true;
-  parent.add(g);
-  return g;
-}
-
-/* 소형 독서 램프 (테이블) */
-function makeTableLamp(parent, x, y, z, opts = {}) {
-  const { light = 0, shade = '#EED9B4' } = opts;
+/* 작은 화이트 북 라이트 (데스크 램프) */
+function makeDeskLamp(parent, x, y, z, opts = {}) {
+  const { light = 0 } = opts;
   const g = new THREE.Group();
   g.position.set(x, y, z);
-  const brass = matOf(C.brass, { roughness: 0.42, metalness: 0.4 });
-  put(g, Geo.cyl(0.16, 0.2, 0.05, 16), brass, 0, 0.03, 0);
-  put(g, Geo.cyl(0.025, 0.03, 0.34, 10), brass, 0, 0.2, 0);
-  put(g, Geo.cone(0.26, 0.3, 22, true), matOf(shade, { roughness: 0.9, side: THREE.DoubleSide }), 0, 0.52, 0);
+  put(g, Geo.cyl(0.13, 0.15, 0.04, 16), matOf('#F2F1ED', { roughness: 0.7 }), 0, 0.02, 0);
+  put(g, Geo.cyl(0.02, 0.022, 0.3, 10), matOf('#F2F1ED', { roughness: 0.7 }), 0, 0.18, 0);
+  put(g, Geo.cone(0.2, 0.22, 20, true), matOf('#FFFFFF', { roughness: 0.8, side: THREE.DoubleSide }), 0, 0.42, 0);
   const bulb = put(
     g,
-    Geo.ball(0.08, 12),
-    new THREE.MeshStandardMaterial({ color: '#FFF6DC', emissive: '#FFD79B', emissiveIntensity: 1.4, roughness: 0.4 }),
+    Geo.ball(0.07, 12),
+    new THREE.MeshStandardMaterial({ color: '#FFFDF2', emissive: '#FFF0CC', emissiveIntensity: 1.6, roughness: 0.4 }),
     0,
-    0.46,
+    0.36,
     0
   );
   bulb.castShadow = false;
-  makeGlow(g, 0, 0.48, 0, 1.1, 0.32);
   if (light > 0) {
-    const pl = new THREE.PointLight(0xFFCB92, light, 4.5, 2);
-    pl.position.set(0, 0.5, 0);
+    const pl = new THREE.PointLight(0xFFE9C4, light, 4.2, 2);
+    pl.position.set(0, 0.4, 0);
     g.add(pl);
   }
   parent.add(g);
   return g;
 }
 
+/* 플로어 스탠드 (화이트) */
+function makeFloorLamp(parent, x, z, opts = {}) {
+  const { light = 5 } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const metal = matOf('#E7E7E4', { roughness: 0.6, metalness: 0.1 });
+  put(g, Geo.cyl(0.26, 0.3, 0.06, 20), metal, 0, 0.03, 0);
+  put(g, Geo.cyl(0.035, 0.04, 2.0, 10), metal, 0, 1.03, 0);
+  put(g, Geo.cyl(0.42, 0.46, 0.34, 24, true), matOf('#FFFFFF', { roughness: 0.9, side: THREE.DoubleSide }), 0, 2.18, 0);
+  put(g, Geo.cyl(0.42, 0.42, 0.02, 24), matOf('#FFFDF6', { emissive: '#FFF2D6', emissiveIntensity: 0.8, roughness: 0.6 }), 0, 2.01, 0).castShadow = false;
+  if (light > 0) {
+    const pl = new THREE.PointLight(0xFFF0D2, light, 9, 2);
+    pl.position.set(0, 2.0, 0);
+    g.add(pl);
+  }
+  parent.add(g);
+  return g;
+}
+
+/* 흰 펜던트 */
+function makePendant(parent, x, z, opts = {}) {
+  const { y = 3.3, top = 4.6, light = 6, dist = 11 } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  put(g, Geo.cyl(0.01, 0.01, top - y, 6), matOf('#DDDCD7', { roughness: 0.7 }), 0, (top + y) / 2, 0);
+  put(g, Geo.cyl(0.36, 0.44, 0.3, 26, true), matOf('#FFFFFF', { roughness: 0.9, side: THREE.DoubleSide }), 0, y + 0.15, 0);
+  put(g, Geo.circle(0.4, 26), matOf('#FFFDF6', { emissive: '#FFF3DA', emissiveIntensity: 0.9, roughness: 0.6 }), 0, y + 0.01, 0).rotation.x = Math.PI / 2;
+  if (light > 0) {
+    const pl = new THREE.PointLight(0xFFF1D6, light, dist, 2);
+    pl.position.set(0, y - 0.05, 0);
+    g.add(pl);
+  }
+  parent.add(g);
+  return g;
+}
+
+/* 흰 소파 */
+function makeSofa(parent, x, z, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const cloth = matOf('#F2F1EC', { roughness: 0.95 });
+  const cloth2 = matOf('#E6E4DD', { roughness: 0.95 });
+  const frame = matOf(C.oak, { roughness: 0.8 });
+  put(g, Geo.rb(3.4, 0.5, 1.5, 0.2), cloth, 0, 0.48, 0);
+  put(g, Geo.rb(3.4, 0.9, 0.4, 0.18), cloth, 0, 1.1, -0.55);
+  put(g, Geo.rb(0.4, 0.72, 1.5, 0.16), cloth, -1.7, 0.86, 0);
+  put(g, Geo.rb(0.4, 0.72, 1.5, 0.16), cloth, 1.7, 0.86, 0);
+  put(g, Geo.rb(1.4, 0.2, 1.2, 0.1), cloth2, -0.76, 0.82, 0.1);
+  put(g, Geo.rb(1.4, 0.2, 1.2, 0.1), cloth2, 0.76, 0.82, 0.1);
+  /* 쿠션 */
+  put(g, Geo.rb(0.5, 0.44, 0.16, 0.12), matOf('#9FB49B', { roughness: 0.95 }), -1.1, 1.14, -0.28, -0.24, 0.08);
+  put(g, Geo.rb(0.44, 0.4, 0.16, 0.1), matOf('#D8CBB4', { roughness: 0.95 }), 1.02, 1.12, -0.28, -0.2, -0.1);
+  /* 원목 다리 */
+  [[-1.55, 0.6], [1.55, 0.6], [-1.55, -0.6], [1.55, -0.6]].forEach(([px, pz]) => {
+    put(g, Geo.cyl(0.05, 0.06, 0.26, 8), frame, px, 0.13, pz);
+  });
+  parent.add(g);
+  return g;
+}
+
+/* 흰 암체어 */
+function makeArmchair(parent, x, z, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const cloth = matOf('#EFEDE6', { roughness: 0.95 });
+  const cloth2 = matOf('#DFDCD3', { roughness: 0.95 });
+  put(g, Geo.rb(1.45, 0.4, 1.3, 0.16), cloth, 0, 0.56, 0);
+  put(g, Geo.rb(1.3, 0.16, 1.12, 0.1), cloth2, 0, 0.8, 0.05);
+  put(g, Geo.rb(1.45, 0.95, 0.3, 0.14), cloth, 0, 1.05, -0.6);
+  put(g, Geo.rb(0.26, 0.46, 1.28, 0.1), cloth, -0.82, 0.84, 0);
+  put(g, Geo.rb(0.26, 0.46, 1.28, 0.1), cloth, 0.82, 0.84, 0);
+  put(g, Geo.rb(0.4, 0.1, 0.86, 0.05), matOf('#9FB49B', { roughness: 0.95 }), -0.82, 1.06, 0.1);
+  [[-0.58, 0.5], [0.58, 0.5], [-0.58, -0.5], [0.58, -0.5]].forEach(([px, pz]) => {
+    put(g, Geo.cyl(0.045, 0.055, 0.34, 8), matOf(C.oak, { roughness: 0.82 }), px, 0.17, pz);
+  });
+  parent.add(g);
+  return g;
+}
+
+/* 빈백 */
+function makeBeanbag(parent, x, z, color = '#C9C3B4') {
+  const b = put(parent, Geo.ball(0.95, 26), matOf(color, { roughness: 0.96 }), x, 0.42, z);
+  b.scale.set(1, 0.52, 1);
+  return b;
+}
+
 /* ----------------------------------------------------------
    7. 구역 만들기
 ---------------------------------------------------------- */
 
-/* --- 열람 구역: 긴 원목 열람 테이블 --- */
+/* --- 열람 구역: 흰 칸막이 독서실 책상 --- */
 function buildWorkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -6.9, -4.9, 10.4, 4.5, '#F0E1C2', '#8E5F49', '#7E8C6A');
+  /* 긴 카운터 (왼쪽 벽을 따라) */
+  const counter = new THREE.Group();
+  counter.position.set(-11.85, 0, -4.0);
+  const topY = 1.26;
+  put(counter, Geo.rb(1.25, 0.08, 8.4, 0.03), matOf('#FFFFFF', { roughness: 0.6 }), 0, topY, 0);
+  put(counter, Geo.rb(0.05, 0.035, 8.4, 0.012), matOf(C.oak, { roughness: 0.8 }), 0.6, topY + 0.002, 0);
+  put(counter, Geo.rb(1.1, 0.72, 8.2, 0.04), matOf('#F7F6F2', { roughness: 0.88 }), -0.04, 0.62, 0);
+  zone.add(counter);
 
-  /* 테이블 */
-  const table = new THREE.Group();
-  table.position.set(-6.8, 0, -5.75);
-  const top = put(table, Geo.rb(7.6, 0.18, 1.75, 0.08), matOf(C.oak, { roughness: 0.72 }), 0, 1.38, 0);
-  top.castShadow = true;
-  put(table, Geo.rb(7.3, 0.16, 1.45, 0.06), matOf(C.oakDeep, { roughness: 0.85 }), 0, 1.24, 0);
-  [[-3.5, -0.66], [3.5, -0.66], [-3.5, 0.66], [3.5, 0.66]].forEach(([px, pz]) => {
-    put(table, Geo.cyl(0.09, 0.11, 1.24, 12), matOf(C.walnut, { roughness: 0.84 }), px, 0.62, pz);
-    put(table, Geo.cyl(0.13, 0.16, 0.08, 12), matOf(C.walnut, { roughness: 0.84 }), px, 0.05, pz);
+  /* 좌석 칸막이 · 상판 위 파티션 */
+  const dividerXs = [-8.6, -6.4, -4.2, -2.0, 0.2];
+  dividerXs.forEach((dz) => {
+    put(counter, Geo.rb(1.15, 1.32, 0.07, 0.04), matOf('#FFFFFF', { roughness: 0.84 }), 0, topY + 0.7, dz);
+    put(counter, Geo.rb(1.2, 0.06, 0.09, 0.02), matOf(C.oak, { roughness: 0.82 }), 0, topY + 1.38, dz);
   });
-  put(table, Geo.rb(6.9, 0.1, 0.12, 0.03), matOf(C.walnut, { roughness: 0.84 }), 0, 1.12, 0.66);
 
-  /* 테이블 위 — 스탠드 · 노트북 · 책 */
-  [-2.8, 0, 2.8].forEach((lx, i) => {
-    put(table, Geo.rb(0.68, 0.012, 0.5, 0.02), matOf('#F0E5CD', { roughness: 0.96 }), lx, 1.472, -0.16);
-    makeBankerLamp(table, lx, 1.478, -0.16, { light: i === 1 ? 2.2 : 0, rotY: i === 1 ? 0.1 : -0.08 });
-    makeMug(table, lx + 0.42, 1.55, 0.34, i === 0 ? '#E4D3B6' : i === 1 ? '#8C6A4A' : '#C2B59A');
+  /* 책상 위 소품 */
+  const seats = [-7.5, -5.3, -3.1, -0.9];
+  seats.forEach((dz, i) => {
+    makeOpenBook(counter, 0.04, topY + 0.06, dz + 0.55, 1.5, 0.72, pick(BOOKS));
+    makeDeskLamp(counter, -0.34, topY + 0.05, dz - 0.5, { light: i === 1 ? 1.6 : 0 });
+    makeBookStack(counter, 0.26, topY + 0.05, dz - 0.55, { count: 2, size: 0.55 });
+    makeChair(zone, -10.55, dz, -Math.PI / 2);
   });
-  /* 노트북 */
-  const laptop = new THREE.Group();
-  laptop.position.set(0.1, 1.47, 0.28);
-  put(laptop, Geo.rb(0.72, 0.04, 0.5, 0.02), matOf('#D9CDB6', { roughness: 0.6 }), 0, 0.02, 0);
-  put(laptop, Geo.rb(0.68, 0.03, 0.34, 0.015), matOf('#4C4238', { roughness: 0.7 }), 0, 0.045, 0.04);
-  const lid = put(laptop, Geo.rb(0.72, 0.5, 0.045, 0.02), matOf('#CFC2A9', { roughness: 0.55 }), 0, 0.27, -0.25, -0.22);
-  put(laptop, Geo.rb(0.63, 0.42, 0.02, 0.01), new THREE.MeshStandardMaterial({ color: '#DCE6DE', emissive: '#A9C6B4', emissiveIntensity: 0.4, roughness: 0.45 }), 0, 0.28, -0.22, -0.22).castShadow = false;
-  lid.castShadow = true;
-  table.add(laptop);
-  makeBookStack(table, -3.35, 1.47, 0.42, { count: 4, size: 0.95 });
-  makeOpenBook(table, 2.1, 1.47, 0.42, 0.25, 1.0, '#8C3B36');
-  makeBookStack(table, 3.4, 1.47, 0.44, { count: 3, size: 0.85 });
 
-  /* 스툴 */
-  [-9.6, -6.8, -4.0].forEach((sx) => {
-    put(table, Geo.cyl(0.32, 0.28, 0.1, 18), matOf('#8E6A48', { roughness: 0.9 }), sx + 6.8, 0.66, 1.0);
-    put(table, Geo.cyl(0.075, 0.075, 0.58, 10), matOf(C.walnut, { roughness: 0.86 }), sx + 6.8, 0.34, 1.0);
-    put(table, Geo.cyl(0.26, 0.3, 0.06, 16), matOf(C.walnut, { roughness: 0.86 }), sx + 6.8, 0.04, 1.0);
-  });
-  zone.add(table);
+  /* 창가 화분 · 스텝 스툴 */
+  makePlant(zone, -12.2, -8.9, 0.9);
+  makePlant(zone, -12.3, 0.9, 0.85);
+  makeStepStool(zone, -9.4, -9.0, 0.35);
+  makeBookStack(zone, -8.6, 0, -8.7, { count: 4, size: 0.9 });
 
-  /* 열람석 펜던트 조명 두 개 */
-  makePendantLamp(zone, -9.4, -5.7, { y: 2.95, top: 4.9, light: 5, dist: 9, shade: '#E7D2AB' });
-  makePendantLamp(zone, -4.4, -5.7, { y: 2.95, top: 4.9, light: 5, dist: 9, shade: '#E7D2AB' });
-
-  /* 벽면 책장 + 사다리 */
-  buildBookcase(zone, { x: -7.95, z: -9.28, width: 8.9, height: 3.72, rows: 4, bayTarget: 2.95 });
-  makeLadder(zone, -4.35, -8.55, { height: 3.3, rotY: 0.02, lean: -0.19 });
-  makeLadder(zone, -11.2, -8.55, { height: 3.3, rotY: -0.02, lean: -0.19 });
-
-  /* 독서대 + 화분 + 바닥 책더미 */
-  makeLectern(zone, -2.0, -3.05, 0);
-  makePlant(zone, -12.0, -7.6, 1.15, '#B4653F');
-  makePlant(zone, -12.2, -1.9, 0.85, '#8A6A4A');
-  makeBookStack(zone, -11.4, 0, -5.4, { count: 5, size: 1.1 });
-  makeBookStack(zone, -3.35, 0, -7.4, { count: 4, size: 1.0 });
+  /* 바닥 러그 */
+  makeRug(zone, -9.6, -4.2, 5.2, 9.2, '#F7F6F2', '#E4E1D9', '#D3CFC4');
 
   return zone;
 }
 
-/* --- 서가 구역: 대형 책장 · 자료 검색대 · 지구본 --- */
+/* --- 서가 구역: 흰 책장 · 검색대 · 지구본 --- */
 function buildSearchZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, 6.6, -4.75, 9.8, 4.9, '#7C9170', '#EBDCBE', '#C79A42');
+  /* 뒷벽 큰 책장 */
+  buildBookcase(zone, { x: 7.3, z: -9.3, width: 10.0, height: 3.55, rows: 5, bayTarget: 2.0 });
+  buildBookcase(zone, { x: -8.4, z: -9.3, width: 7.6, height: 3.55, rows: 5, bayTarget: 1.9 });
 
-  /* 벽면 대형 책장 */
-  buildBookcase(zone, { x: 7.5, z: -9.28, width: 9.9, height: 3.72, rows: 4, bayTarget: 3.2 });
-  makeLadder(zone, 4.2, -8.55, { height: 3.3, rotY: 0.03, lean: -0.19 });
-  makeLadder(zone, 10.7, -8.55, { height: 3.3, rotY: -0.03, lean: -0.19 });
+  /* 창 아래 낮은 책장 (앞을 막는 낮은 서가) */
+  makeLowShelf(zone, 5.4, -8.15, 5.6, 1.45, 0.55);
+  makePlant(zone, 3.2, -8.3, 0.8);
+  makePlant(zone, 8.0, -8.3, 0.8);
+
+  /* 공기청정기 · 스텝 스툴 */
+  makeAirPurifier(zone, 11.6, -8.35, 0.12);
+  makeStepStool(zone, 9.9, -6.6, -0.5);
 
   /* 자료 검색대 */
-  const counter = new THREE.Group();
-  counter.position.set(3.5, 0, -3.5);
-  counter.rotation.y = 0.04;
-  put(counter, Geo.rb(3.0, 0.16, 1.35, 0.07), matOf(C.oak, { roughness: 0.76 }), 0, 1.28, 0);
-  put(counter, Geo.rb(2.8, 1.16, 1.1, 0.1), matOf(C.oakDeep, { roughness: 0.86 }), 0, 0.58, 0);
-  put(counter, Geo.rb(2.86, 0.1, 1.18, 0.03), matOf(C.oakLight, { roughness: 0.85 }), 0, 1.18, 0);
-  /* 카드 목록 서랍 */
-  [-0.8, -0.26, 0.28, 0.82].forEach((dx) => {
-    [-0.2, 0.16].forEach((dy) => {
-      put(counter, Geo.rb(0.46, 0.3, 0.06, 0.02), matOf('#C7A57B', { roughness: 0.8 }), dx, 0.72 + dy, 0.57);
-      put(counter, Geo.ball(0.035, 10), matOf(C.brass, { roughness: 0.4, metalness: 0.5 }), dx, 0.72 + dy, 0.61);
-    });
-  });
-  makeGlobe(counter, 1.02, 1.36, -0.12, 1.05);
-  makeBankerLamp(counter, -1.0, 1.36, 0.12, { light: 1.6, rotY: 0.25, scale: 0.95 });
-  makeBookStack(counter, 0.3, 1.36, 0.36, { count: 3, size: 0.8 });
-  put(counter, Geo.rb(0.46, 0.03, 0.34, 0.01), matOf(C.paper, { roughness: 0.9 }), -0.4, 1.37, -0.3, 0, 0.3);
-  zone.add(counter);
+  const desk = new THREE.Group();
+  desk.position.set(4.0, 0, -4.6);
+  put(desk, Geo.rb(3.0, 0.1, 1.35, 0.04), matOf('#FFFFFF', { roughness: 0.6 }), 0, 1.24, 0);
+  put(desk, Geo.rb(3.0, 0.035, 0.05, 0.012), matOf(C.oak, { roughness: 0.8 }), 0, 1.245, 0.67);
+  put(desk, Geo.rb(2.8, 1.1, 1.1, 0.06), matOf('#F7F6F2', { roughness: 0.88 }), 0, 0.6, 0);
+  makeGlobe(desk, 1.12, 1.3, -0.18, 0.95);
+  makeDeskLamp(desk, -1.15, 1.3, 0.1, { light: 1.4 });
+  makeBookStack(desk, -0.35, 1.3, 0.18, { count: 3, size: 0.7 });
+  makeOpenBook(desk, 0.42, 1.3, 0.38, 0.4, 0.8, '#5FA8C9');
+  zone.add(desk);
 
-  /* 큰 지구본 (바닥) */
-  makeGlobe(zone, 1.55, 0, -2.2, 2.6);
+  /* 둥근 열람 테이블 + 의자 */
+  makeRoundTable(zone, 9.7, -4.8, 1.15, 1.06);
+  makeChair(zone, 9.7, -3.05, Math.PI);
+  makeChair(zone, 9.7, -6.55, 0);
+  makeOpenBook(zone, 9.7, 1.12, -4.8, 0.9, 0.8, '#8CC084');
+  makeBookStack(zone, 9.4, 1.12, -4.4, { count: 2, size: 0.6 });
 
-  /* 아틀라스 열람 테이블 */
-  const atlas = new THREE.Group();
-  atlas.position.set(9.6, 0, -4.9);
-  put(atlas, Geo.rb(2.4, 0.16, 1.5, 0.06), matOf(C.oak, { roughness: 0.76 }), 0, 1.26, 0);
-  put(atlas, Geo.rb(2.2, 0.14, 1.3, 0.05), matOf(C.oakDeep, { roughness: 0.86 }), 0, 1.12, 0);
-  [[-1.0, -0.55], [1.0, -0.55], [-1.0, 0.55], [1.0, 0.55]].forEach(([px, pz]) => {
-    put(atlas, Geo.cyl(0.075, 0.09, 1.06, 10), matOf(C.walnut, { roughness: 0.85 }), px, 0.53, pz);
-  });
-  makeOpenBook(atlas, -0.1, 1.35, 0, 0.06, 1.5, '#3C4F63');
-  makeTableLamp(atlas, 0.82, 1.35, -0.4, { light: 1.4 });
-  makeBookStack(atlas, -0.86, 1.35, 0.44, { count: 3, size: 0.8 });
-  zone.add(atlas);
+  /* 큰 화분 · 책 수레 자리 */
+  makeBigPlant(zone, 1.6, -6.3, 1.25);
+  makePlant(zone, 12.3, -5.6, 0.95);
+  makeBookStack(zone, 12.0, 0, -3.4, { count: 4, size: 0.95 });
 
-  /* 책 수레 · 화분 */
-  makeCart(zone, 2.0, -5.9, 0.45);
-  makePlant(zone, 12.0, -7.4, 1.3, '#B4653F');
-  makePlant(zone, 1.2, -7.6, 0.95, '#8A6A4A');
-  makeBookStack(zone, 12.2, 0, -4.2, { count: 4, size: 1.05 });
+  makeRug(zone, 7.2, -5.4, 9.4, 3.4, '#F2F6F2', '#E2E7E2', '#C9D3CA');
 
   return zone;
 }
@@ -1274,42 +1354,32 @@ function buildMeetingZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.95, '#96645C', '#EBDCBE', '#C79A42');
+  makeRoundRug(zone, MEETING_CENTER[0], MEETING_CENTER[1], 3.9, '#F6F5F1', '#E4E1D9', '#D0CCC1');
 
-  const table = new THREE.Group();
-  table.position.set(MEETING_CENTER[0], 0, MEETING_CENTER[1]);
-  put(table, Geo.cyl(2.05, 2.05, 0.2, 48), matOf(C.oak, { roughness: 0.74 }), 0, 1.3, 0);
-  put(table, Geo.cyl(2.1, 2.05, 0.06, 48), matOf(C.oakDeep, { roughness: 0.82 }), 0, 1.18, 0);
-  put(table, Geo.cyl(0.36, 0.46, 1.1, 24), matOf(C.walnut, { roughness: 0.85 }), 0, 0.66, 0);
-  put(table, Geo.cyl(0.92, 0.98, 0.14, 32), matOf(C.walnut, { roughness: 0.85 }), 0, 0.08, 0);
+  makeRoundTable(zone, MEETING_CENTER[0], MEETING_CENTER[1], 1.95, 1.24);
+  const table = zone.children[zone.children.length - 1];
 
-  /* 테이블 위 — 책더미 · 펼친 책 · 머그 · 작은 화분 */
-  makeBookStack(table, -0.55, 1.4, 0.1, { count: 5, size: 1.05 });
-  makeOpenBook(table, 0.55, 1.4, 0.32, -0.35, 1.15, '#3E5A46');
-  makeMug(table, -1.1, 1.48, -0.55, '#E4D3B6');
-  makeMug(table, 1.15, 1.48, -0.62, '#8C6A4A');
-  makePlant(table, 1.05, -0.95, 0.45, '#B4653F');
-  makeBookStack(table, 1.15, 1.4, 0.62, { count: 2, size: 0.8 });
-  makeTableLamp(table, -1.3, 1.4, 0.75, { light: 0, shade: '#EED9B4' });
+  makeBookStack(table, -0.5, 1.3, 0.1, { count: 5, size: 0.95 });
+  makeOpenBook(table, 0.6, 1.3, 0.34, -0.3, 1.05, '#E4655A');
+  makeMug(table, -1.05, 1.38, -0.55, '#FFFFFF');
+  makeMug(table, 1.1, 1.38, -0.6, '#B7C9C0');
+  makePlant(table, 1.0, -0.9, 0.4);
+  makeDeskLamp(table, -1.25, 1.3, 0.7, { light: 0 });
+  makeBookStack(table, 1.1, 1.3, 0.6, { count: 2, size: 0.7 });
 
-  /* 스툴 5개 (자리 사이사이) */
+  /* 회색 의자 5개 */
   for (let i = 0; i < 5; i += 1) {
     const a = (-90 + 36 + i * 72) * (Math.PI / 180);
-    const sx = Math.cos(a) * 3.45;
-    const sz = Math.sin(a) * 3.45;
-    put(table, Geo.cyl(0.44, 0.4, 0.18, 22), matOf('#8E6A48', { roughness: 0.92 }), sx, 0.68, sz);
-    put(table, Geo.cyl(0.09, 0.09, 0.52, 12), matOf(C.walnut, { roughness: 0.86 }), sx, 0.32, sz);
-    put(table, Geo.cyl(0.3, 0.34, 0.07, 18), matOf(C.walnut, { roughness: 0.86 }), sx, 0.05, sz);
+    const cx = MEETING_CENTER[0] + Math.cos(a) * 3.25;
+    const cz = MEETING_CENTER[1] + Math.sin(a) * 3.25;
+    makeChair(zone, cx, cz, faceTo(cx, cz, MEETING_CENTER[0], MEETING_CENTER[1]));
   }
-  zone.add(table);
 
-  /* 펜던트 */
-  makePendantLamp(zone, MEETING_CENTER[0], MEETING_CENTER[1], { y: 3.45, top: 5.2, light: 11, dist: 16 });
+  makePendant(zone, MEETING_CENTER[0], MEETING_CENTER[1], { y: 3.15, top: 4.4, light: 6, dist: 10 });
 
   /* 바닥 책더미 */
-  makeBookStack(zone, 2.75, 0, 0.9, { count: 6, size: 1.15 });
-  makeBookStack(zone, -2.9, 0, 4.3, { count: 4, size: 1.0 });
-  makeBookStack(zone, 3.1, 0, 3.6, { count: 3, size: 0.9 });
+  makeBookStack(zone, 2.9, 0, 1.1, { count: 5, size: 1.0 });
+  makeBookStack(zone, -3.0, 0, 4.3, { count: 3, size: 0.9 });
 
   return zone;
 }
@@ -1319,61 +1389,35 @@ function buildLounge() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRug(zone, -7.6, 7.5, 6.6, 4.3, '#D9B98E', '#8E5F49', '#C79A42');
+  makeRug(zone, -7.6, 7.5, 6.4, 4.2, '#F6F4EF', '#E4E0D7', '#D4CFC3');
 
-  /* 소파 */
-  const sofa = new THREE.Group();
-  sofa.position.set(-8.5, 0, 9.02);
-  sofa.rotation.y = Math.PI;
-  const sofaMat = matOf(C.sageDeep, { roughness: 0.94 });
-  const sofaSoft = matOf('#5E7663', { roughness: 0.94 });
-  put(sofa, Geo.rb(3.6, 0.55, 1.6, 0.26), sofaMat, 0, 0.5, 0);
-  put(sofa, Geo.rb(3.6, 0.98, 0.46, 0.24), sofaMat, 0, 1.14, -0.58);
-  put(sofa, Geo.rb(0.48, 0.84, 1.6, 0.22), sofaMat, -1.78, 0.9, 0);
-  put(sofa, Geo.rb(0.48, 0.84, 1.6, 0.22), sofaMat, 1.78, 0.9, 0);
-  put(sofa, Geo.rb(1.5, 0.22, 1.24, 0.12), sofaSoft, -0.78, 0.86, 0.12);
-  put(sofa, Geo.rb(1.5, 0.22, 1.24, 0.12), sofaSoft, 0.78, 0.86, 0.12);
-  put(sofa, Geo.rb(0.52, 0.46, 0.18, 0.14), matOf(C.mustard, { roughness: 0.95 }), -1.18, 1.2, -0.3, -0.25, 0.1);
-  put(sofa, Geo.rb(0.46, 0.42, 0.18, 0.12), matOf(C.burgundySoft, { roughness: 0.95 }), 1.06, 1.18, -0.3, -0.2, -0.12);
-  /* 등받이에 걸친 무릎 담요 · 책 */
-  put(sofa, Geo.rb(0.66, 0.12, 1.5, 0.05), matOf('#C08E5E', { roughness: 0.96 }), 1.55, 0.98, 0.08, 0, 0.12);
-  put(sofa, Geo.rb(0.5, 0.56, 0.14, 0.05), matOf('#B4653F', { roughness: 0.95 }), 1.55, 1.22, -0.5, -0.18, 0.1);
-  makeBookStack(sofa, -1.0, 1.16, -0.56, { count: 2, size: 0.5, ry: 0.2 });
-  zone.add(sofa);
-
-  makeOpenBook(zone, -7.0, 0.06, 8.6, -0.5, 0.8, '#3E5A46');
-
-  /* 소파 팔걸이 위 책 */
-  makeBookStack(zone, -10.15, 1.36, 9.0, { count: 2, size: 0.62 });
-  makeBookStack(zone, -6.85, 1.36, 9.05, { count: 2, size: 0.58, ry: 0.3 });
+  makeSofa(zone, -8.5, 9.0, Math.PI);
 
   /* 티테이블 */
   const tea = new THREE.Group();
-  tea.position.set(-6.95, 0, 7.3);
-  put(tea, Geo.cyl(1.0, 1.0, 0.14, 36), matOf(C.oak, { roughness: 0.75 }), 0, 0.72, 0);
-  put(tea, Geo.cyl(0.16, 0.22, 0.62, 18), matOf(C.walnut, { roughness: 0.85 }), 0, 0.36, 0);
-  put(tea, Geo.cyl(0.62, 0.68, 0.1, 28), matOf(C.walnut, { roughness: 0.85 }), 0, 0.06, 0);
-  makeMug(tea, -0.34, 0.87, 0.22, '#E4D3B6');
-  makeMug(tea, 0.36, 0.87, -0.3, '#8C6A4A');
-  makeBookStack(tea, 0.14, 0.8, 0.42, { count: 3, size: 0.72 });
-  makeOpenBook(tea, 0.52, 0.79, 0.5, 0.9, 0.55, '#7C3F3A');
-  makeTableLamp(tea, -0.55, 0.79, -0.5, { light: 1.5, shade: '#F2DFBE' });
+  tea.position.set(-7.0, 0, 7.3);
+  put(tea, Geo.cyl(0.95, 0.95, 0.1, 36), matOf('#FFFFFF', { roughness: 0.6 }), 0, 0.62, 0);
+  put(tea, Geo.cyl(0.12, 0.16, 0.56, 16), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.31, 0);
+  put(tea, Geo.cyl(0.5, 0.54, 0.08, 28), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.05, 0);
+  makeMug(tea, -0.32, 0.76, 0.22, '#FFFFFF');
+  makeMug(tea, 0.34, 0.76, -0.28, '#B7C9C0');
+  makeBookStack(tea, 0.1, 0.7, 0.42, { count: 3, size: 0.62 });
+  makeOpenBook(tea, 0.5, 0.7, 0.48, 0.9, 0.5, '#F2A15C');
+  makePlant(tea, -0.5, -0.42, 0.36);
   zone.add(tea);
 
   /* 바닥 방석 */
-  [[-5.35, 8.55, '#C79A42'], [-9.35, 6.05, '#8E5F49']].forEach(([x, z, color]) => {
-    const cushion = put(zone, Geo.ball(0.62, 22), matOf(color, { roughness: 0.95 }), x, 0.24, z);
+  [[-5.4, 8.5, '#C9C3B4'], [-9.4, 6.1, '#B9C8B4']].forEach(([x, z, color]) => {
+    const cushion = put(zone, Geo.ball(0.6, 22), matOf(color, { roughness: 0.95 }), x, 0.22, z);
     cushion.scale.set(1, 0.42, 1);
   });
 
-  /* 낮은 서가 · 플로어 스탠드 · 화분 · 책더미 */
-  makeLowShelf(zone, -11.85, 8.35, 1.7, 1.55, 0.62);
-  makeFloorLamp(zone, -10.7, 6.05, { light: 5.5 });
-  makePlant(zone, -6.1, 9.4, 1.05, '#B4653F');
-  makePlant(zone, -11.9, 6.1, 0.8, '#8A6A4A');
-  makeBookStack(zone, -5.9, 0, 9.0, { count: 5, size: 1.05 });
-  makeBookStack(zone, -10.0, 0, 6.1, { count: 3, size: 0.95 });
-  makeBookStack(zone, -5.15, 0, 8.15, { count: 4, size: 0.9 });
+  makeLowShelf(zone, -11.9, 8.3, 1.6, 1.1, 0.55);
+  makeFloorLamp(zone, -10.6, 6.05, { light: 4 });
+  makeBigPlant(zone, -6.0, 9.5, 1.1);
+  makePlant(zone, -11.9, 6.0, 0.85);
+  makeBookStack(zone, -5.9, 0, 9.1, { count: 4, size: 0.95 });
+  makeBookStack(zone, -9.9, 0, 6.05, { count: 3, size: 0.85 });
 
   return zone;
 }
@@ -1383,38 +1427,32 @@ function buildThinkZone() {
   const zone = new THREE.Group();
   world.add(zone);
 
-  makeRoundRug(zone, 7.6, 7.4, 3.15, '#E8D6B4', '#8E5F49', '#7C3F3A');
+  makeRoundRug(zone, 7.8, 7.2, 3.0, '#F7F6F2', '#E4E1D9', '#D2CEC3');
 
-  /* 큰 아치형 창 + 창턱 벤치 (오른쪽 모서리에 두어 암체어를 가리지 않게) */
-  const win = makeArchWindow(zone, 10.95, 9.42, { width: 3.0, sill: 0.86, height: 2.3, rotY: Math.PI, curtains: true, view: false });
+  /* 앞쪽 큰 블라인드 창 */
+  const win = makeBlindWindow(zone, 9.7, 8.65, { width: 4.0, height: 2.35, sill: 0.88 });
   win.castShadow = false;
-  const floorCushion = put(zone, Geo.ball(0.62, 22), matOf(C.mustard, { roughness: 0.95 }), 12.0, 0.24, 8.85);
-  floorCushion.scale.set(1, 0.4, 1);
-  makeBookStack(zone, 10.0, 0, 9.15, { count: 3, size: 0.7 });
 
-  /* 암체어 · 빈백 */
-  makeArmchair(zone, 8.85, 8.15, 1.0, C.burgundy);
-  const bean = put(zone, Geo.ball(1.0, 26), matOf('#7E8C6A', { roughness: 0.96 }), 6.15, 0.5, 7.25);
-  bean.scale.set(1, 0.55, 1);
+  /* 암체어(창을 바라봄) · 빈백 */
+  makeArmchair(zone, 8.7, 9.15, Math.PI - 0.08);
+  makeBeanbag(zone, 6.2, 8.6, '#C9C3B4');
 
-  /* 사이드 테이블 + 램프 */
+  /* 사이드 테이블 */
   const side = new THREE.Group();
-  side.position.set(7.05, 0, 8.95);
-  put(side, Geo.cyl(0.6, 0.6, 0.12, 28), matOf(C.oak, { roughness: 0.78 }), 0, 0.68, 0);
-  put(side, Geo.cyl(0.12, 0.16, 0.62, 14), matOf(C.walnut, { roughness: 0.86 }), 0, 0.34, 0);
-  put(side, Geo.cyl(0.4, 0.44, 0.08, 20), matOf(C.walnut, { roughness: 0.86 }), 0, 0.05, 0);
-  makeTableLamp(side, 0.1, 0.74, -0.12, { light: 1.8, shade: '#F2DFBE' });
-  makeMug(side, -0.26, 0.82, 0.28, '#E4D3B6');
-  makeBookStack(side, 0.26, 0.74, 0.34, { count: 2, size: 0.55 });
+  side.position.set(10.8, 0, 9.15);
+  put(side, Geo.cyl(0.5, 0.5, 0.09, 26), matOf('#FFFFFF', { roughness: 0.6 }), 0, 0.58, 0);
+  put(side, Geo.cyl(0.1, 0.14, 0.54, 14), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.29, 0);
+  put(side, Geo.cyl(0.32, 0.36, 0.06, 20), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.04, 0);
+  makeMug(side, -0.16, 0.7, 0.2, '#FFFFFF');
+  makeBookStack(side, 0.16, 0.63, -0.12, { count: 2, size: 0.5 });
   zone.add(side);
 
-  /* 화분 · 책더미 */
-  makeOpenBook(zone, 6.9, 0.06, 7.95, 0.7, 0.85, '#8C3B36');
-  makePlant(zone, 12.25, 7.35, 1.3, '#B4653F');
-  makePlant(zone, 3.95, 9.3, 0.7, '#8A6A4A');
-  makeBookStack(zone, 5.35, 0, 6.35, { count: 6, size: 1.1 });
-  makeBookStack(zone, 10.15, 0, 6.75, { count: 3, size: 0.95 });
-  makeBookStack(zone, 9.2, 0, 6.1, { count: 2, size: 0.85 });
+  /* 식물 · 책더미 */
+  makeBigPlant(zone, 11.9, 8.1, 1.35);
+  makePlant(zone, 5.0, 9.3, 0.85);
+  makeBookStack(zone, 5.6, 0, 6.4, { count: 5, size: 1.0 });
+  makeBookStack(zone, 10.6, 0, 6.6, { count: 3, size: 0.9 });
+  makeOpenBook(zone, 7.0, 0.05, 8.1, 0.5, 0.8, '#8A93CE');
 
   return zone;
 }
@@ -1424,44 +1462,41 @@ function buildFillers() {
   const g = new THREE.Group();
   world.add(g);
 
-  /* 가운데 독서 코너 */
-  makeRoundRug(g, -2.4, 7.6, 1.7, '#D3B78C', '#7E8C6A', '#8E5F49');
+  makeRoundRug(g, -2.4, 7.6, 1.65, '#F7F6F2', '#E4E1D9', '#D2CEC3');
   const tbl = new THREE.Group();
   tbl.position.set(-2.4, 0, 7.6);
-  put(tbl, Geo.cyl(0.62, 0.62, 0.12, 28), matOf(C.oak, { roughness: 0.78 }), 0, 0.66, 0);
-  put(tbl, Geo.cyl(0.14, 0.18, 0.6, 16), matOf(C.walnut, { roughness: 0.86 }), 0, 0.33, 0);
-  put(tbl, Geo.cyl(0.4, 0.44, 0.08, 20), matOf(C.walnut, { roughness: 0.86 }), 0, 0.05, 0);
-  makeMug(tbl, -0.2, 0.8, 0.24, '#C2B59A');
-  makeOpenBook(tbl, 0.1, 0.73, -0.14, 0.5, 0.6, '#8C3B36');
-  makeBookStack(tbl, 0.3, 0.73, 0.3, { count: 2, size: 0.55 });
+  put(tbl, Geo.cyl(0.58, 0.58, 0.1, 28), matOf('#FFFFFF', { roughness: 0.6 }), 0, 0.58, 0);
+  put(tbl, Geo.cyl(0.12, 0.16, 0.54, 14), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.29, 0);
+  put(tbl, Geo.cyl(0.36, 0.4, 0.07, 20), matOf('#EDEDE9', { roughness: 0.7 }), 0, 0.04, 0);
+  makeMug(tbl, -0.18, 0.7, 0.2, '#FFFFFF');
+  makeOpenBook(tbl, 0.1, 0.65, -0.12, 0.5, 0.55, '#E4655A');
   g.add(tbl);
 
-  [[-3.7, 8.0, '#8E5F49'], [-1.15, 7.05, '#C79A42'], [-3.05, 6.6, '#7E8C6A']].forEach(([x, z, color]) => {
-    const cushion = put(g, Geo.ball(0.58, 22), matOf(color, { roughness: 0.95 }), x, 0.22, z);
+  [[-3.7, 8.0, '#C9C3B4'], [-1.2, 7.0, '#B9C8B4'], [-3.0, 6.6, '#C8D2DC']].forEach(([x, z, color]) => {
+    const cushion = put(g, Geo.ball(0.55, 22), matOf(color, { roughness: 0.95 }), x, 0.2, z);
     cushion.scale.set(1, 0.42, 1);
   });
 
-  /* 콘솔 (벽 쪽 낮은 수납장) */
+  /* 콘솔 (낮은 흰 수납장) */
   const cab = new THREE.Group();
-  cab.position.set(10.35, 0, 1.9);
+  cab.position.set(10.4, 0, 1.8);
   cab.rotation.y = -0.4;
-  put(cab, Geo.rb(2.2, 0.92, 0.8, 0.1), matOf(C.oakDeep, { roughness: 0.88 }), 0, 0.46, 0);
-  put(cab, Geo.rb(2.26, 0.08, 0.86, 0.03), matOf(C.oakLight, { roughness: 0.86 }), 0, 0.92, 0);
-  [-0.5, 0.5].forEach((x) => {
-    put(cab, Geo.rb(0.92, 0.62, 0.04, 0.02), matOf('#7E5637', { roughness: 0.9 }), x, 0.46, 0.41);
-    put(cab, Geo.ball(0.045, 10), matOf(C.brass, { roughness: 0.45, metalness: 0.4 }), x + 0.16, 0.46, 0.44);
+  put(cab, Geo.rb(2.1, 0.86, 0.72, 0.08), matOf('#FFFFFF', { roughness: 0.84 }), 0, 0.43, 0);
+  put(cab, Geo.rb(2.16, 0.07, 0.78, 0.03), matOf(C.oak, { roughness: 0.8 }), 0, 0.87, 0);
+  [-0.48, 0.48].forEach((x) => {
+    put(cab, Geo.rb(0.9, 0.6, 0.03, 0.02), matOf('#F4F3EF', { roughness: 0.9 }), x, 0.43, 0.37);
+    put(cab, Geo.ball(0.035, 10), matOf('#CFD3D5', { roughness: 0.5 }), x + 0.15, 0.43, 0.39);
   });
-  makeBookStack(cab, -0.55, 0.96, 0, { count: 4, size: 0.8 });
-  makeTableLamp(cab, 0.62, 0.96, 0, { light: 0 });
+  makeBookStack(cab, -0.5, 0.9, 0, { count: 3, size: 0.72 });
+  makePlant(cab, 0.6, 0, 0.5);
   g.add(cab);
 
-  /* 화분 · 책더미 */
-  makePlant(g, 4.7, 3.4, 1.25, '#B4653F');
-  makePlant(g, -11.3, 2.4, 1.05, '#8A6A4A');
-  makePlant(g, 12.1, 9.1, 1.05, '#8A6A4A');
-  makeBookStack(g, -11.1, 0, -1.9, { count: 4, size: 1.0 });
-  makeBookStack(g, 12.2, 0, 4.4, { count: 3, size: 0.95 });
-  makeBookStack(g, 2.35, 0, -6.9, { count: 2, size: 0.9 });
+  makeBigPlant(g, 4.9, 3.6, 1.2);
+  makeBigPlant(g, -11.9, 2.9, 1.15);
+  makePlant(g, -12.1, 10.2, 0.8);
+  makePlant(g, 12.3, 10.5, 0.9);
+  makeBookStack(g, -11.2, 0, -1.9, { count: 3, size: 0.9 });
+  makeBookStack(g, 12.1, 0, 4.6, { count: 3, size: 0.85 });
 
   return g;
 }
@@ -1469,8 +1504,8 @@ function buildFillers() {
 /* --- 높은 하늘 소품(구름) --- */
 const clouds = [];
 function buildClouds() {
-  const cloudMat = stdMat('#FFF6E4', { roughness: 1 });
-  [[-9, 8.8, -2, 0.95], [8.5, 9.4, -3, 1.1]].forEach(([x, y, z, s]) => {
+  const cloudMat = stdMat('#FFFFFF', { roughness: 1 });
+  [[-9, 8.7, -2, 0.9], [8.5, 9.2, -3, 1.0]].forEach(([x, y, z, s]) => {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.scale.setScalar(s);
@@ -1488,22 +1523,22 @@ function buildClouds() {
 let particles = null;
 let particleBase = null;
 function buildParticles() {
-  const count = 120;
+  const count = 90;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i += 1) {
     positions[i * 3] = (Math.random() - 0.5) * 30;
-    positions[i * 3 + 1] = Math.random() * 9;
+    positions[i * 3 + 1] = Math.random() * 8;
     positions[i * 3 + 2] = (Math.random() - 0.5) * 24;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const tex = softDiscTexture('rgba(255,240,210,0.95)', 'rgba(255,240,210,0)');
+  const tex = softDiscTexture('rgba(255,255,255,0.95)', 'rgba(255,255,255,0)');
   const material = new THREE.PointsMaterial({
-    size: 0.38,
+    size: 0.3,
     map: tex,
     transparent: true,
     depthWrite: false,
-    opacity: 0.34,
+    opacity: 0.5,
     sizeAttenuation: true,
     blending: THREE.AdditiveBlending,
   });
@@ -1667,7 +1702,7 @@ function createResearch() {
   const head = new THREE.Group();
   head.position.set(0, 1.5, 0);
   put(head, Geo.rb(0.88, 0.72, 0.7, 0.28), shellMat, 0, 0.34, 0);
-  put(head, Geo.rb(0.7, 0.36, 0.1, 0.14), stdMat(C.glass, { roughness: 0.25, metalness: 0.1 }), 0, 0.36, 0.32);
+  put(head, Geo.rb(0.7, 0.36, 0.1, 0.14), stdMat(C.visor, { roughness: 0.25, metalness: 0.1 }), 0, 0.36, 0.32);
   const eyes = [];
   [-0.16, 0.16].forEach((x) => {
     const eye = put(head, Geo.ball(0.068, 14), new THREE.MeshStandardMaterial({ color: new THREE.Color('#9BF3DF'), emissive: new THREE.Color('#7FE8CF'), emissiveIntensity: 1.1, roughness: 0.3 }), x, 0.37, 0.375);
@@ -1745,7 +1780,7 @@ function createOrganizer() {
   return { group: vis, head, eyes, eyeBase: eyes.map((e) => e.scale.clone()), height: 2.5 };
 }
 
-const CONTACT_TEX = softDiscTexture('rgba(92,62,40,0.8)', 'rgba(92,62,40,0)');
+const CONTACT_TEX = softDiscTexture('rgba(96,100,104,0.55)', 'rgba(96,100,104,0)');
 
 /* ----------------------------------------------------------
    9. 비서 컨트롤러
@@ -2013,8 +2048,53 @@ function resize() {
 }
 
 /* ----------------------------------------------------------
-   12. 저장소 · 채팅 · 보드 UI
+   12. 저장소 · 실시간 DB (Supabase)
+   - messages / todos / agent_states 를 읽고 쓰고 실시간 구독
+   - 네트워크 오류 시에만 localStorage 폴백
 ---------------------------------------------------------- */
+const SUPABASE_URL = 'https://xzepagkouoskpxifnkvr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_98Oyuw2IUQRaj_kwnRPMxA_iE_DGKFA';
+const ROOM = 'office';
+const CHANNEL_NAME = 'office-live';
+
+const db = {
+  client: null,
+  connected: false,
+  inserts: 0,
+  errors: 0,
+  lastError: '',
+};
+
+let supabase = null;
+/* ESM CDN 에서 supabase-js 를 불러옵니다. 실패하면 로컬 저장 모드로 동작합니다.
+   (3D 화면은 이 로딩을 기다리지 않고 바로 뜹니다) */
+const supabaseReady = import('https://esm.sh/@supabase/supabase-js@2')
+  .then((mod) => {
+    supabase = mod.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+    db.client = supabase;
+    return true;
+  })
+  .catch((err) => {
+    db.lastError = String((err && err.message) || err);
+    console.warn('[pickle-office] supabase-js 로드 실패:', db.lastError);
+    return false;
+  });
+
+const liveDot = document.getElementById('live-dot');
+const liveText = document.getElementById('live-text');
+
+function setLive(ok, note = '') {
+  db.connected = !!ok;
+  if (note) db.lastError = note;
+  if (liveDot) liveDot.classList.toggle('is-on', !!ok);
+  if (liveText) liveText.textContent = ok ? '실시간 DB 연결됨 (Supabase)' : '로컬 저장 모드 (오프라인)';
+  if (window.__pickleOffice) {
+    window.__pickleOffice.live = !!ok;
+    window.__pickleOffice.db = { connected: !!ok, inserts: db.inserts, errors: db.errors, lastError: db.lastError };
+  }
+}
+
+/* ---------------- 로컬 캐시 (오프라인 폴백) ---------------- */
 function loadJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -2039,35 +2119,35 @@ const fmtTime = (iso) => {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
+const timeValue = (iso) => {
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? t : 0;
+};
 
+/* ---------------- 기본 시드 ---------------- */
 const SEED_CHAT = [
-  { id: uid(), who: 'kimbba', text: '오늘 회의 시작할게요. 안건은 세 가지예요 — 오전 브리핑 정리, 자료 조사 결과 공유, 저녁 루틴 점검.', at: offsetISO(-14) },
-  { id: uid(), who: 'cat', text: '시황은 제가 맡을게요. 지수 흐름이랑 주요 공시만 짧게 추렸습니다. 길게 쓰면 안 읽으시더라고요.', at: offsetISO(-13) },
-  { id: uid(), who: 'research', text: '찾아본 자료 12건 중에서 4건만 남겼어요. 출처 링크까지 붙여 뒀습니다.', at: offsetISO(-11) },
-  { id: uid(), who: 'organizer', text: '할 일 보드에 옮겨 뒀어요. 마감 있는 항목부터 위로 올렸습니다.', at: offsetISO(-9) },
-  { id: uid(), who: 'kimbba', text: '@전체 이 순서로 진행할게요. 궁금한 건 여기서 바로 물어봐 주세요.', at: offsetISO(-8) },
+  { who: 'kimbba', text: '오늘은 서재에서 시작할게요. 안건은 세 가지예요 — 오전 브리핑 정리, 자료 조사 결과 공유, 저녁 루틴 점검.', at: new Date(Date.now() - 14 * 60000).toISOString() },
+  { who: 'cat', text: '시황은 제가 맡을게요. 지수 흐름이랑 주요 공시만 짧게 추렸습니다. 길게 쓰면 안 읽으시더라고요.', at: new Date(Date.now() - 13 * 60000).toISOString() },
+  { who: 'research', text: '찾아본 자료 12건 중에서 4건만 남겼어요. 출처 링크까지 붙여 뒀습니다.', at: new Date(Date.now() - 11 * 60000).toISOString() },
+  { who: 'organizer', text: '할 일 보드에 옮겨 뒀어요. 마감 있는 항목부터 위로 올렸습니다.', at: new Date(Date.now() - 9 * 60000).toISOString() },
+  { who: 'kimbba', text: '@전체 이 순서로 진행할게요. 궁금한 건 여기서 바로 물어봐 주세요.', at: new Date(Date.now() - 8 * 60000).toISOString() },
 ];
-
-function offsetISO(minutes) {
-  return new Date(Date.now() - minutes * 60000).toISOString();
-}
 
 const SEED_TASKS = [
-  { id: uid(), title: '오전 브리핑 초안 만들기', assignee: 'cat', status: 'doing' },
-  { id: uid(), title: '회의 안건 3개로 정리', assignee: 'organizer', status: 'todo' },
-  { id: uid(), title: '자료 조사 결과 비교표로 묶기', assignee: 'research', status: 'todo' },
-  { id: uid(), title: '사무실 가구 배치 확정', assignee: 'kimbba', status: 'done' },
+  { title: '오전 브리핑 초안 만들기', assignee: 'cat', status: 'doing' },
+  { title: '회의 안건 3개로 정리', assignee: 'organizer', status: 'todo' },
+  { title: '자료 조사 결과 비교표로 묶기', assignee: 'research', status: 'todo' },
+  { title: '서재 가구 배치 확정', assignee: 'kimbba', status: 'done' },
 ];
 
+/* 앱 상태 */
 let chat = loadJSON(STORAGE.chat, null);
-if (!Array.isArray(chat) || chat.length === 0) {
-  chat = SEED_CHAT;
-  saveJSON(STORAGE.chat, chat);
-}
-
+if (!Array.isArray(chat)) chat = [];
 let tasks = loadJSON(STORAGE.tasks, null);
-if (!Array.isArray(tasks) || tasks.length === 0) {
-  tasks = SEED_TASKS;
+if (!Array.isArray(tasks)) tasks = [];
+
+function cacheLocal() {
+  saveJSON(STORAGE.chat, chat.slice(-300));
   saveJSON(STORAGE.tasks, tasks);
 }
 
@@ -2095,16 +2175,15 @@ function withMentions(htmlSafeText) {
 }
 
 function agentMeta(who) {
-  if (who === 'me') return { name: '사장님', role: '나', color: '#6B7BB5', initialChar: '나', isMe: true };
-  return AGENTS[who] || { name: '비서', role: '', color: '#B0A199', initialChar: '?', isMe: false };
+  if (who === 'me') return { name: '사장님', role: '나', color: '#5E7284', initialChar: '나', isMe: true };
+  return AGENTS[who] || { name: '비서', role: '', color: '#9AA0A6', initialChar: '?', isMe: false };
 }
 
 function messageHTML(msg) {
   const meta = agentMeta(msg.who);
-  const avatarStyle = meta.color;
   return `
-    <div class="msg ${meta.isMe ? 'is-me' : ''}" data-id="${msg.id}">
-      <div class="avatar ${meta.isMe ? 'is-me' : ''}" style="${meta.isMe ? '' : `background:${avatarStyle}`}">${escapeHTML(meta.initialChar)}</div>
+    <div class="msg ${meta.isMe ? 'is-me' : ''}" data-id="${escapeHTML(String(msg.id))}">
+      <div class="avatar ${meta.isMe ? 'is-me' : ''}" style="${meta.isMe ? '' : `background:${meta.color}`}">${escapeHTML(meta.initialChar)}</div>
       <div class="msg-main">
         <div class="msg-head">
           <span class="msg-name">${escapeHTML(meta.name)}</span>
@@ -2122,7 +2201,8 @@ function scrollChatToEnd() {
 
 function renderChat() {
   const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
-  chatLog.innerHTML = `<div class="day-divider">오늘 · ${escapeHTML(dateLabel)}</div>` + chat.map(messageHTML).join('');
+  const sorted = chat.slice().sort((a, b) => timeValue(a.at) - timeValue(b.at));
+  chatLog.innerHTML = `<div class="day-divider">오늘 · ${escapeHTML(dateLabel)}</div>` + sorted.map(messageHTML).join('');
   scrollChatToEnd();
 }
 
@@ -2133,6 +2213,164 @@ function appendChatMessage(msg) {
   scrollChatToEnd();
 }
 
+/* ---------------- 실시간 반영 ---------------- */
+function pushMessage(msg) {
+  chat.push(msg);
+  cacheLocal();
+  appendChatMessage(msg);
+}
+
+function hasMessage(author, body, atISO) {
+  const t = timeValue(atISO);
+  return chat.some((m) => m.who === author && m.text === body && Math.abs(timeValue(m.at) - t) < 20000);
+}
+
+function onRemoteMessage(row) {
+  if (!row || row.room_id !== ROOM) return;
+  if (chat.some((m) => String(m.id) === String(row.id))) return;
+  if (hasMessage(row.author, row.body, row.created_at)) return;
+  pushMessage({ id: row.id, who: row.author, text: row.body, at: row.created_at });
+}
+
+function onRemoteTodo(row, kind) {
+  if (!row) return;
+  if (row.room_id && row.room_id !== ROOM) return;
+  const i = tasks.findIndex((t) => String(t.id) === String(row.id));
+  if (kind === 'delete') {
+    if (i >= 0) {
+      tasks.splice(i, 1);
+      renderBoard();
+      cacheLocal();
+    }
+    return;
+  }
+  const next = { id: row.id, title: row.title, assignee: row.assignee, status: row.status };
+  if (i >= 0) {
+    tasks[i] = next;
+  } else if (kind === 'insert') {
+    tasks.push(next);
+  }
+  renderBoard();
+  cacheLocal();
+}
+
+function onRemoteTodoDelete(row) {
+  if (!row) return;
+  const i = tasks.findIndex((t) => String(t.id) === String(row.id));
+  if (i >= 0) {
+    tasks.splice(i, 1);
+    renderBoard();
+    cacheLocal();
+  }
+}
+
+function onRemoteState(row) {
+  if (!row || !row.id) return;
+  if (!AGENTS[row.id] || !STATES[row.state]) return;
+  if (assistants[row.id] && assistants[row.id].state === row.state) return;
+  setAssistantState(row.id, row.state, { silent: true, persist: false });
+}
+
+async function subscribeLive() {
+  if (!supabase) return;
+  supabase
+    .channel(CHANNEL_NAME)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => onRemoteMessage(p.new))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'todos' }, (p) => onRemoteTodo(p.new, 'insert'))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'todos' }, (p) => onRemoteTodo(p.new, 'update'))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'todos' }, (p) => onRemoteTodoDelete(p.old))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'agent_states' }, (p) => onRemoteState(p.new || p.old))
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') setLive(true);
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        db.errors += 1;
+        setLive(false, status);
+      }
+    });
+}
+
+/* ---------------- DB 읽기 · 시드 ---------------- */
+async function loadRemote() {
+  const [msgs, tds, states] = await Promise.all([
+    supabase.from('messages').select('*').eq('room_id', ROOM).order('created_at', { ascending: true }).limit(300),
+    supabase.from('todos').select('*').eq('room_id', ROOM).order('created_at', { ascending: true }),
+    supabase.from('agent_states').select('*'),
+  ]);
+  const firstError = [msgs, tds, states].find((r) => r.error);
+  if (firstError) throw new Error(firstError.error.message || 'DB 조회 실패');
+
+  if (!msgs.data.length) {
+    const rows = SEED_CHAT.map((m) => ({ room_id: ROOM, author: m.who, role: (AGENTS[m.who] && AGENTS[m.who].role) || '', body: m.text, created_at: m.at }));
+    const { data, error } = await supabase.from('messages').insert(rows).select();
+    if (error) throw new Error(error.message);
+    msgs.data = data || [];
+  }
+
+  if (!tds.data.length) {
+    const rows = SEED_TASKS.map((t) => ({ room_id: ROOM, title: t.title, assignee: t.assignee, status: t.status }));
+    const { data, error } = await supabase.from('todos').insert(rows).select();
+    if (error) throw new Error(error.message);
+    tds.data = data || [];
+  }
+
+  if (!states.data.length) {
+    const rows = assistantOrder.map((key) => ({ id: key, name: AGENTS[key].name, state: initialStates[key] }));
+    const { data, error } = await supabase.from('agent_states').insert(rows).select();
+    if (error) throw new Error(error.message);
+    states.data = data || [];
+  }
+
+  chat = msgs.data.map((row) => ({ id: row.id, who: row.author, text: row.body, at: row.created_at }));
+  tasks = tds.data.map((row) => ({ id: row.id, title: row.title, assignee: row.assignee, status: row.status }));
+  cacheLocal();
+
+  /* 저장된 비서 상태 반영 */
+  states.data.forEach((row) => {
+    if (AGENTS[row.id] && STATES[row.state]) {
+      setAssistantState(row.id, row.state, { silent: true, persist: false });
+    }
+  });
+
+  renderChat();
+  renderBoard();
+}
+
+async function bootRemote() {
+  await supabaseReady;
+  if (!supabase) {
+    setLive(false, 'supabase-js 없음');
+    if (!chat.length) {
+      chat = SEED_CHAT.map((m) => ({ id: `seed-${uid()}`, who: m.who, text: m.text, at: m.at }));
+      renderChat();
+    }
+    if (!tasks.length) {
+      tasks = SEED_TASKS.map((t) => ({ id: `seed-${uid()}`, ...t }));
+      renderBoard();
+    }
+    cacheLocal();
+    return;
+  }
+  try {
+    await loadRemote();
+    setLive(true);
+    subscribeLive();
+  } catch (err) {
+    db.errors += 1;
+    console.warn('[pickle-office] DB 연결 실패, 로컬 모드:', err);
+    setLive(false, String((err && err.message) || err));
+    if (!chat.length) {
+      chat = SEED_CHAT.map((m) => ({ id: `seed-${uid()}`, who: m.who, text: m.text, at: m.at }));
+      renderChat();
+    }
+    if (!tasks.length) {
+      tasks = SEED_TASKS.map((t) => ({ id: `seed-${uid()}`, ...t }));
+      renderBoard();
+    }
+    cacheLocal();
+  }
+}
+
+/* ---------------- 채팅 ---------------- */
 const TYPING_ID = 'typing-indicator';
 function showTyping(who) {
   removeTyping();
@@ -2143,15 +2381,13 @@ function showTyping(who) {
   el.innerHTML = `
     <div class="avatar" style="background:${meta.color}">${escapeHTML(meta.initialChar)}</div>
     <div class="msg-main">
-      <div class="msg-head">
-        <span class="msg-name">${escapeHTML(meta.name)}</span>
-        <span class="msg-role">${escapeHTML(meta.role)}</span>
-      </div>
+      <div class="msg-head"><span class="msg-name">${escapeHTML(meta.name)}</span><span class="msg-role">${escapeHTML(meta.role)}</span></div>
       <div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>
     </div>`;
   chatLog.appendChild(el);
   scrollChatToEnd();
 }
+
 function removeTyping() {
   const el = document.getElementById(TYPING_ID);
   if (el) el.remove();
@@ -2159,69 +2395,92 @@ function removeTyping() {
 
 const REPLIES = {
   kimbba: [
-    '네, 확인했어요. 오늘 안으로 정리해서 다시 말씀드릴게요.',
-    '알겠습니다. 바로 반영할게요. 다른 비서들에게도 같이 공유해 둘게요.',
-    '그 건은 냥이랑 리서치가 각각 보던 부분이라, 둘 의견 합쳐서 한 장으로 정리해 드릴게요.',
-    '지금 회의 중이에요. 5분 안에 요약해서 올려 드릴게요.',
+    '네, 서재에서 바로 확인할게요. 필요한 자료는 제가 모아 둘게요.',
+    '좋아요. 그 건은 제가 맡아서 정리해 두겠습니다.',
+    '확인했습니다. 다음 단계로 넘어갈까요?',
   ],
   cat: [
     '시황은 방금 확인했어요. 큰 흐름은 무난하고, 오후에 변동성이 커질 수 있습니다.',
-    '관심 목록은 세 개로 줄여 뒀어요. 급하게 쫓지 않아도 될 것 같습니다.',
-    '지수랑 거래량만 짧게 짚어 드릴게요. 길게 쓰면 안 읽으시더라고요.',
+    '차트로 보면 지금은 관망 구간이에요. 급하게 들어가진 마세요.',
+    '수급은 조용한 편입니다. 종목별로는 다시 짚어 드릴게요.',
   ],
   research: [
-    '자료 12건 중에서 남긴 건 4건이에요. 출처는 각주에 붙여 뒀습니다.',
-    '비슷한 결론의 자료가 두 개 더 있었어요. 하나로 묶어서 요약했습니다.',
-    '작년 사례가 있어요. 비교표로 만들어 둘까요?',
+    '자료 조사해서 출처랑 같이 정리해 둘게요.',
+    '관련 문서 3건을 찾았어요. 비교표로 묶어 드릴까요?',
+    '확인해 보니 최신 자료가 두 건 더 있네요. 같이 붙여 둘게요.',
   ],
   organizer: [
-    '할 일 보드에 옮겨 뒀어요. 마감 있는 것부터 위로 올렸습니다.',
-    '문서는 회의 → 정리 순서로 넘겨 주시면 바로 손봅니다.',
-    '오늘 남은 항목 세 개예요. 하나는 제가 먼저 끝내 둘게요.',
+    '할 일 보드에 옮겨 두겠습니다. 마감 순서대로 올릴게요.',
+    '정리해서 보기 좋게 다시 묶어 둘게요.',
+    '기록해 뒀습니다. 다음 회의 때 같이 보면 좋겠어요.',
   ],
 };
-
 const replyCursor = { kimbba: 0, cat: 0, research: 0, organizer: 0 };
 
 function replyFrom(who, inputText) {
-  const pool = REPLIES[who] || REPLIES.kimbba;
-  let text = pool[replyCursor[who] % pool.length];
+  const list = REPLIES[who] || REPLIES.kimbba;
+  const i = replyCursor[who] % list.length;
   replyCursor[who] += 1;
-  if (/안녕|반가|하이/.test(inputText)) text = '네, 부르셨어요? 오늘 회의는 준비돼 있어요.';
-  else if (/고마|감사/.test(inputText)) text = '별말씀을요. 다음 것도 바로 챙길게요.';
-  else if (/회의|안건/.test(inputText)) text = '회의실에 안건 올려 뒀어요. 순서 바꿀까요?';
-  return text;
+  const base = list[i];
+  if (/서재|도서관|분위기/.test(inputText)) return `${base} 서재 분위기는 한결 밝아졌어요.`;
+  return base;
 }
 
-function sendMessage(rawText) {
-  const text = rawText.trim();
-  if (!text) return;
-  const msg = { id: uid(), who: 'me', text, at: nowISO() };
-  chat.push(msg);
-  saveJSON(STORAGE.chat, chat);
-  appendChatMessage(msg);
+function pickReplyAgent(text) {
+  if (text.includes('@냥이')) return 'cat';
+  if (text.includes('@리서치')) return 'research';
+  if (text.includes('@정리')) return 'organizer';
+  if (text.includes('@김빠')) return 'kimbba';
+  if (text.includes('@전체')) return 'kimbba';
+  const keys = assistantOrder;
+  return keys[Math.floor(Math.random() * keys.length)];
+}
 
-  /* 멘션에 따라 답하는 비서 결정 (데모용 로컬 응답) */
-  const mentioned = assistantOrder.filter((key) => text.includes(`@${AGENTS[key].name}`));
-  const toAll = text.includes('@전체');
-  const target = toAll || mentioned.length === 0 ? 'kimbba' : mentioned[0];
-
-  if (toAll) {
-    setTimeout(() => showTyping(target), 380);
-  } else {
-    setTimeout(() => showTyping(target), 420);
+async function insertMessage(row) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('messages').insert(row).select().single();
+  if (error) {
+    db.errors += 1;
+    db.lastError = error.message;
+    setLive(false, error.message);
+    return null;
   }
-  const delay = 1150 + Math.random() * 700;
-  setTimeout(() => {
-    removeTyping();
-    const reply = { id: uid(), who: target, text: replyFrom(target, text), at: nowISO() };
-    chat.push(reply);
-    saveJSON(STORAGE.chat, chat);
-    appendChatMessage(reply);
-  }, delay);
+  db.inserts += 1;
+  setLive(true);
+  return data;
 }
 
-/* --- 할 일 보드 --- */
+async function sendMessage(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+
+  const local = { id: `local-${uid()}`, who: 'me', text, at: nowISO() };
+  pushMessage(local);
+
+  const saved = await insertMessage({ room_id: ROOM, author: 'me', role: '나', body: text });
+  if (saved) {
+    local.id = saved.id;
+    local.at = saved.created_at;
+    cacheLocal();
+  }
+
+  const who = pickReplyAgent(text);
+  showTyping(who);
+  window.setTimeout(async () => {
+    removeTyping();
+    const replyText = replyFrom(who, text);
+    const reply = { id: `local-${uid()}`, who, text: replyText, at: nowISO() };
+    pushMessage(reply);
+    const savedReply = await insertMessage({ room_id: ROOM, author: who, role: AGENTS[who].role, body: replyText });
+    if (savedReply) {
+      reply.id = savedReply.id;
+      reply.at = savedReply.created_at;
+      cacheLocal();
+    }
+  }, 650 + Math.random() * 500);
+}
+
+/* ---------------- 할 일 보드 ---------------- */
 const STATUS_COLUMNS = [
   { key: 'todo', label: '대기' },
   { key: 'doing', label: '진행 중' },
@@ -2230,27 +2489,27 @@ const STATUS_COLUMNS = [
 
 function renderBoard() {
   boardEl.innerHTML = STATUS_COLUMNS.map((col) => {
-    const items = tasks.filter((t) => t.status === col.key);
+    const list = tasks.filter((t) => t.status === col.key);
     return `
-      <section class="col" data-status="${col.key}">
-        <header class="col-head">
+      <div class="col" data-status="${col.key}">
+        <div class="col-head">
           <span class="col-dot"></span>
-          <span>${col.label}</span>
-          <span class="col-count">${items.length}</span>
-        </header>
-        <div class="cards">
-          ${items.map(taskCardHTML).join('')}
+          ${col.label}
+          <span class="col-count">${list.length}</span>
         </div>
-      </section>`;
+        <div class="cards" data-status="${col.key}">
+          ${list.map((t) => taskCardHTML(t)).join('')}
+        </div>
+      </div>`;
   }).join('');
   wireBoardEvents();
 }
 
 function taskCardHTML(task) {
-  const meta = AGENTS[task.assignee] || AGENTS.kimbba;
+  const meta = agentMeta(task.assignee);
   const idx = STATUS_COLUMNS.findIndex((c) => c.key === task.status);
   return `
-    <article class="task" draggable="true" data-id="${task.id}" data-status="${task.status}">
+    <article class="task" draggable="true" data-id="${escapeHTML(String(task.id))}" data-status="${task.status}">
       <div class="task-body">
         <div class="task-title">${escapeHTML(task.title)}</div>
         <div class="task-meta">
@@ -2258,34 +2517,50 @@ function taskCardHTML(task) {
         </div>
       </div>
       <div class="task-actions">
-        <button class="icon-btn" data-act="prev" ${idx === 0 ? 'disabled' : ''} aria-label="이전 상태로">‹</button>
-        <button class="icon-btn" data-act="next" ${idx === STATUS_COLUMNS.length - 1 ? 'disabled' : ''} aria-label="다음 상태로">›</button>
-        <button class="icon-btn" data-act="del" aria-label="삭제">×</button>
+        <button class="icon-btn" type="button" data-move="-1" aria-label="이전 상태로" ${idx <= 0 ? 'disabled' : ''}>‹</button>
+        <button class="icon-btn" type="button" data-move="1" aria-label="다음 상태로" ${idx >= STATUS_COLUMNS.length - 1 ? 'disabled' : ''}>›</button>
+        <button class="icon-btn" type="button" data-del="1" aria-label="삭제">×</button>
       </div>
     </article>`;
 }
 
+async function updateTaskInDB(id, patch) {
+  if (!supabase || typeof id !== 'number') return;
+  const { error } = await supabase.from('todos').update(patch).eq('id', id);
+  if (error) {
+    db.errors += 1;
+    setLive(false, error.message);
+  }
+}
+
+async function deleteTaskInDB(id) {
+  if (!supabase || typeof id !== 'number') return;
+  const { error } = await supabase.from('todos').delete().eq('id', id);
+  if (error) {
+    db.errors += 1;
+    setLive(false, error.message);
+  }
+}
+
 function moveTask(id, dir) {
-  const task = tasks.find((t) => t.id === id);
+  const task = tasks.find((t) => String(t.id) === String(id));
   if (!task) return;
   const idx = STATUS_COLUMNS.findIndex((c) => c.key === task.status);
-  const next = idx + dir;
-  if (next < 0 || next >= STATUS_COLUMNS.length) return;
-  task.status = STATUS_COLUMNS[next].key;
-  if (task.status === 'doing') {
-    const key = assistantOrder.includes(task.assignee) ? task.assignee : null;
-    if (key) setAssistantState(key, 'working', { silent: true });
-  }
-  saveJSON(STORAGE.tasks, tasks);
+  const next = STATUS_COLUMNS[Math.min(STATUS_COLUMNS.length - 1, Math.max(0, idx + dir))];
+  if (!next || next.key === task.status) return;
+  task.status = next.key;
   renderBoard();
+  cacheLocal();
+  updateTaskInDB(task.id, { status: task.status });
 }
 
 function setTaskStatus(id, status) {
-  const task = tasks.find((t) => t.id === id);
+  const task = tasks.find((t) => String(t.id) === String(id));
   if (!task || task.status === status) return;
   task.status = status;
-  saveJSON(STORAGE.tasks, tasks);
   renderBoard();
+  cacheLocal();
+  updateTaskInDB(task.id, { status });
 }
 
 function wireBoardEvents() {
@@ -2296,18 +2571,17 @@ function wireBoardEvents() {
       e.dataTransfer.effectAllowed = 'move';
     });
     card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
-    card.querySelectorAll('.icon-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = card.dataset.id;
-        if (btn.dataset.act === 'prev') moveTask(id, -1);
-        if (btn.dataset.act === 'next') moveTask(id, 1);
-        if (btn.dataset.act === 'del') {
-          tasks = tasks.filter((t) => t.id !== id);
-          saveJSON(STORAGE.tasks, tasks);
-          renderBoard();
-        }
-      });
+    card.querySelectorAll('[data-move]').forEach((btn) => {
+      btn.addEventListener('click', () => moveTask(card.dataset.id, Number(btn.dataset.move)));
+    });
+    card.querySelector('[data-del]').addEventListener('click', () => {
+      const id = card.dataset.id;
+      const i = tasks.findIndex((t) => String(t.id) === String(id));
+      if (i < 0) return;
+      const [removed] = tasks.splice(i, 1);
+      renderBoard();
+      cacheLocal();
+      deleteTaskInDB(removed.id);
     });
   });
 
@@ -2326,7 +2600,7 @@ function wireBoardEvents() {
   });
 }
 
-/* --- 비서 상태 UI --- */
+/* ---------------- 비서 상태 UI ---------------- */
 const picker = document.createElement('div');
 picker.className = 'state-picker';
 picker.id = 'state-picker';
@@ -2408,12 +2682,22 @@ function setAssistantState(key, state, opts = {}) {
   saved[key] = state;
   saveJSON(STORAGE.states, saved);
   renderStatus();
-  if (changed && !opts.silent) {
-    toast(`${AGENTS[key].name} → ${STATES[state].zone}`);
-  }
-  if (changed) {
-    /* 이동할 때 살짝 튀어 오르는 느낌 */
-    a.walkT = 0;
+  if (changed && !opts.silent) toast(`${AGENTS[key].name} → ${STATES[state].zone}`);
+  if (changed) a.walkT = 0;
+
+  if (changed && opts.persist !== false && supabase) {
+    supabase
+      .from('agent_states')
+      .upsert({ id: key, name: AGENTS[key].name, state }, { onConflict: 'id' })
+      .then(({ error }) => {
+        if (error) {
+          db.errors += 1;
+          setLive(false, error.message);
+        } else {
+          db.inserts += 1;
+          setLive(true);
+        }
+      });
   }
 }
 
@@ -2455,6 +2739,7 @@ document.querySelectorAll('.mention').forEach((btn) => {
 chatForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = chatInput.value;
+  if (!text.trim()) return;
   chatInput.value = '';
   chatInput.style.height = 'auto';
   sendMessage(text);
@@ -2474,15 +2759,32 @@ chatInput.addEventListener('input', () => {
 
 taskAssignee.innerHTML = assistantOrder.map((key) => `<option value="${key}">${AGENTS[key].name}</option>`).join('');
 
-taskForm.addEventListener('submit', (e) => {
+taskForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const title = taskInput.value.trim();
   if (!title) return;
-  tasks.push({ id: uid(), title, assignee: taskAssignee.value, status: 'todo' });
-  saveJSON(STORAGE.tasks, tasks);
+  const task = { id: `local-${uid()}`, title, assignee: taskAssignee.value, status: 'todo' };
+  tasks.push(task);
   taskInput.value = '';
   renderBoard();
   boardEl.scrollTop = 0;
+  cacheLocal();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('todos')
+      .insert({ room_id: ROOM, title, assignee: task.assignee, status: 'todo' })
+      .select()
+      .single();
+    if (error) {
+      db.errors += 1;
+      setLive(false, error.message);
+    } else if (data) {
+      task.id = data.id;
+      db.inserts += 1;
+      setLive(true);
+      cacheLocal();
+    }
+  }
 });
 
 document.getElementById('reset-view').addEventListener('click', () => frameCamera(true, true));
@@ -2547,10 +2849,10 @@ function tick() {
   if (particles) {
     const pos = particles.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
-      let y = pos.getY(i) + dt * 0.16;
-      if (y > 12) y = 0;
+      let y = pos.getY(i) + dt * 0.14;
+      if (y > 11) y = 0;
       pos.setY(i, y);
-      pos.setX(i, pos.getX(i) + Math.sin(elapsed * 0.4 + i) * dt * 0.05);
+      pos.setX(i, pos.getX(i) + Math.sin(elapsed * 0.4 + i) * dt * 0.04);
     }
     pos.needsUpdate = true;
     particles.rotation.y = Math.sin(elapsed * 0.05) * 0.05;
@@ -2570,7 +2872,14 @@ renderStatus();
 resize();
 frameCamera(false, true);
 
-window.__pickleOffice = { ready: false, errors: errorLines, counts: { assistants: assistantOrder.length } };
+window.__pickleOffice = {
+  ready: false,
+  errors: errorLines,
+  counts: { assistants: assistantOrder.length },
+  live: false,
+  db: { connected: false, inserts: 0, errors: 0, lastError: '' },
+  version: 20,
+};
 renderer.setAnimationLoop(tick);
 
 if ('ResizeObserver' in window) {
@@ -2583,3 +2892,4 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 180));
 const savedTab = loadJSON(STORAGE.tab, 'chat');
 switchTab(savedTab === 'board' ? 'board' : 'chat');
 
+bootRemote();
